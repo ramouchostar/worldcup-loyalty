@@ -1,6 +1,6 @@
 # ADR 0110 — Les offres sur la page de commande : écrites par le gérant, montrées, pas appliquées
 
-**Statut** : Accepté (2026-11-26) par le porteur (Omar) : maquette et choix conseillés validés (https://claude.ai/artifact/GJmwiP9NYQtaNdeQQhQ5cN) ; Mehdi pas encore consulté. **Construit le 2026-11-27** (§6, ci-dessous), **jamais exécuté sur une base réelle**. Demande du porteur : « affichage des promos sur le site ». **Précise** l'[ADR 0099](0099-le-site-de-commande-en-option.md) §9 (ce que montre la page du client) et l'[ADR 0108](0108-l-espace-de-commande-du-restaurant-un-compte-des-points-nina.md) §6. **N'amende ni l'ADR 0007, ni 0023, 0028, 0089 ou 0104.**
+**Statut** : Accepté (2026-11-26) par le porteur (Omar) : maquette et choix conseillés validés (https://claude.ai/artifact/GJmwiP9NYQtaNdeQQhQ5cN) ; validé par Mehdi le 2026-11-29. **Construit le 2026-11-27** (§6, ci-dessous), **jamais exécuté sur une base réelle**. Demande du porteur : « affichage des promos sur le site ». **Précise** l'[ADR 0099](0099-le-site-de-commande-en-option.md) §9 (ce que montre la page du client) et l'[ADR 0108](0108-l-espace-de-commande-du-restaurant-un-compte-des-points-nina.md) §6. **N'amende ni l'ADR 0007, ni 0023, 0028, 0089 ou 0104.**
 
 ## Contexte
 

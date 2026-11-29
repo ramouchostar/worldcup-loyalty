@@ -1,6 +1,6 @@
 # ADR 0112 — Les articles publiés automatiquement : le restaurant active une fois, il est prévenu la veille, sans réaction l'article paraît
 
-**Statut** : Accepté (2026-11-26) par le porteur (Omar) : règles et maquettes validées (https://claude.ai/artifact/2zLkvLGgwbVQFAXyrQy8jV) ; **Mehdi pas consulté** ; construit, **jamais exécuté sur une base ni un service réels**. **Complété le 2026-11-27** : les promos sont raccordées aux offres de l'[ADR 0110](0110-les-offres-sur-la-page-de-commande.md) (§11). **Précisé le 2026-11-27** : la météo vient de MET Norway (choix du porteur, prévenu de la mention de source, de l'absence de probabilité de pluie pour la Belgique et de l'acceptation des conditions qui lui revient) ; source **éteinte** tant qu'il ne les a pas acceptées. **Amende l'[ADR 0111](0111-les-articles-de-blog-du-restaurant.md) §3** (« rien ne devient public sans Oui, publier ») et **fait une exception à l'[ADR 0089](0089-la-brigade-des-idees-que-le-gerant-valide.md) §3** (« rien ne part sans Oui ») **pour les articles d'occasion seulement**. Les articles écrits à la main gardent « Oui, publier ».
+**Statut** : Accepté (2026-11-26) par le porteur (Omar) : règles et maquettes validées (https://claude.ai/artifact/2zLkvLGgwbVQFAXyrQy8jV) ; **validé par Mehdi le 2026-11-29** ; construit, **jamais exécuté sur une base ni un service réels**. **Complété le 2026-11-27** : les promos sont raccordées aux offres de l'[ADR 0110](0110-les-offres-sur-la-page-de-commande.md) (§11). **Précisé le 2026-11-27** : la météo vient de MET Norway (choix du porteur, prévenu de la mention de source, de l'absence de probabilité de pluie pour la Belgique et de l'acceptation des conditions qui lui revient) ; source **éteinte** tant qu'il ne les a pas acceptées. **Amende l'[ADR 0111](0111-les-articles-de-blog-du-restaurant.md) §3** (« rien ne devient public sans Oui, publier ») et **fait une exception à l'[ADR 0089](0089-la-brigade-des-idees-que-le-gerant-valide.md) §3** (« rien ne part sans Oui ») **pour les articles d'occasion seulement**. Les articles écrits à la main gardent « Oui, publier ».
 
 ## Contexte
 
@@ -120,4 +120,4 @@ Par établissement et par type : prévenus, publiés sans réaction, publiés à
 1. Cadre juridique (§10) et licences (§9).
 2. Météo : le porteur lit et accepte les conditions de MET Norway, puis choisit l'identification ; première semaine à comparer au temps réellement observé avant de croire les seuils.
 3. ~~Raccorder les offres.~~ Fait le 2026-11-27 (§11). À décider : que faire des offres dont le titre cite un prix.
-4. Mehdi : pas consulté.
+4. Mehdi : validé le 2026-11-29 (toutes les décisions d'Omar de la semaine).
