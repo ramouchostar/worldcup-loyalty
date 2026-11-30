@@ -83,9 +83,11 @@ Avec ces articles, **Boosteats compose le texte et le publie** quand personne ne
 
 - Une offre publiée donne **une occasion, une seule**, un jour où elle vaut (jours de semaine compris). Premier jour déjà passé au préavis : un jour suivant encore valable. Sans place dans les trois prochains jours, elle n'est pas écartée tant qu'il lui reste des jours plus tard.
 - **Pas d'article** pour une offre d'un seul jour publiée après 17 h la veille, ni pour un titre que le contrôle des textes refuse (un prix, une promesse de santé ou d'allergène). Le contrôle n'est pas assoupli ; l'écartement et sa raison sont dans « Pas publiés ».
+- **Le gérant le sait à la saisie** (ajouté le 2026-11-30, demandé par le porteur) : quand « Mes promos » est activé, la saisie et l'aperçu d'une offre disent qu'aucun article ne paraîtra avec ce titre, et pourquoi, avant la publication (une offre publiée ne se modifie plus). Même texte composé et même contrôle que la publication, aucune seconde liste de mots. L'offre reste publiable.
 - **Revérifié** à la préparation, au préavis, à 10 h et à « Publier maintenant » : offre publiée, valable ce jour, même titre, mêmes dates et jours, même plat, plat commandable. « Publier maintenant » demande en plus qu'elle vaille **aujourd'hui** ; sinon l'article reste en attente.
 - **Le texte ne promet pas plus que la page** : il cite le titre, dit les dates et les jours, que la remise se demande au comptoir et que les prix en ligne ne changent pas. Il ne recopie pas les conditions : il dit qu'il y en a. Le plat montré est celui de l'offre, ou aucun.
 - **L'article suit l'offre** : arrêtée, il est retiré aussitôt, publié compris ; arrêtée, finie, plat masqué ou offres illisibles, la lecture publique le cache sans attendre. Il ne se republie pas, à la main non plus.
+- **Il ne se lit que les jours où l'offre vaut** (amendé le 2026-11-30, demandé par le porteur : la page ne montre pas une offre ce jour-là, son article non plus). Les autres jours il est caché, pas retiré, et revient seul ; la console dit quand. Un lien partagé répond alors « introuvable » : c'est le prix de cette règle, et chaque fois est notée au journal. À rouvrir si ces lectures cachées sont fréquentes (plus d'une par article et par jour sans offre) : montrer l'article avec « revient mardi ».
 - Un restaurant qui avait activé avant : « Mes promos » devient cochable, **rien ne se coche tout seul** ; la phrase acceptée ne change pas.
 
 ## Conséquences
@@ -119,5 +121,5 @@ Par établissement et par type : prévenus, publiés sans réaction, publiés à
 
 1. Cadre juridique (§10) et licences (§9).
 2. Météo : le porteur lit et accepte les conditions de MET Norway, puis choisit l'identification ; première semaine à comparer au temps réellement observé avant de croire les seuils.
-3. ~~Raccorder les offres.~~ Fait le 2026-11-27 (§11). À décider : que faire des offres dont le titre cite un prix.
+3. ~~Raccorder les offres.~~ Fait le 2026-11-27 (§11). Le gérant est prévenu à la saisie (2026-11-30). À décider : faut-il un autre titre pour l'article quand celui de l'offre cite un prix.
 4. Mehdi : pas consulté.

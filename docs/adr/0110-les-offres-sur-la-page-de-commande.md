@@ -65,7 +65,7 @@ Une commande **reçue** pendant l'offre y a droit, même si l'offre est arrêté
 - **L'état montré** ajoute « masquée » (plat devenu non commandable). Une offre dont le dernier jour coché est passé est « terminée ».
 - **Affichée** compte une fois par visite et par offre ; seules les offres en cours se comptent.
 - La console des offres est lisible par tout siège ; écrire et publier restent au gérant et au manager (la plateforme aussi, comme les autres réglages de l'espace).
-- **L'article d'une offre** (ADR 0112) : arrêter l'offre le retire aussitôt, publié compris. La lecture publique le cache dès que l'offre est arrêtée ou finie, ou son plat masqué, et aussi quand les offres sont illisibles. Un article retiré ainsi ne se republie pas.
+- **L'article d'une offre** (ADR 0112) : arrêter l'offre le retire aussitôt, publié compris. La lecture publique le cache dès que l'offre est arrêtée ou finie, ou son plat masqué, les jours de la semaine où elle ne vaut pas (2026-11-30), et aussi quand les offres sont illisibles. Un article retiré ainsi ne se republie pas. La saisie dit, avant la publication, qu'un titre ne donnera pas d'article (ADR 0112 §11).
 
 ## Conséquences
 

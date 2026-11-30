@@ -39,7 +39,7 @@ Texte publié par le restaurant dans son espace de commande (`restaurant_posts`)
 _Avoid_ : « article » seul (réservé à une ligne de la carte), annonce (c'est un envoi), idée.
 
 **Article automatique** *(ADR 0112)* :
-Article de blog composé de phrases préparées à partir d'une occasion, que le restaurant a accepté de voir paraître sans accord un par un : prévenu la veille à 17 h par un message qui doit être délivré, publié à 10 h s'il ne dit rien, retiré tout seul après l'occasion. Jamais pour un moment où la page refuserait la commande (fermé, horaires inconnus). L'article d'une promo suit son offre : retiré dès qu'elle s'arrête, caché dès qu'elle est finie. Le restaurant en répond ; Boosteats le compose et le publie.
+Article de blog composé de phrases préparées à partir d'une occasion, que le restaurant a accepté de voir paraître sans accord un par un : prévenu la veille à 17 h par un message qui doit être délivré, publié à 10 h s'il ne dit rien, retiré tout seul après l'occasion. Jamais pour un moment où la page refuserait la commande (fermé, horaires inconnus). L'article d'une promo suit son offre : retiré dès qu'elle s'arrête, caché les jours où elle ne vaut pas et dès qu'elle est finie. Un titre que le contrôle refuse est signalé à la saisie de l'offre. Le restaurant en répond ; Boosteats le compose et le publie.
 _Avoid_ : article de Nina, article IA (aucune IA ne l'écrit), campagne, annonce.
 
 **Occasion** *(ADR 0112)* :

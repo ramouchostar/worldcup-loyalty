@@ -97,7 +97,10 @@ ORDER BY derniere_offre_publiee NULLS FIRST;
 -- 6. Les articles d'offre (ADR 0112) : une ligne par offre publiée, ce qu'est devenu son article. « aucun » : pas encore
 --    préparé, « Mes promos » pas coché, ou aucun jour assez tôt (offre d'un seul jour publiée après 17 h la veille).
 --    Seuil : plus d'une offre sur quatre écartée pour « controle » → les titres que les restaurants écrivent ne passent
---    pas le contrôle des textes : à rouvrir.
+--    pas le contrôle des textes : à rouvrir. Depuis le 2026-11-30 la saisie le dit avant la publication : chaque ligne
+--    « controle » est un titre publié MALGRÉ l'avertissement (ou avant l'activation de « Mes promos »).
+--    Les lectures d'un article caché (jour sans offre) ne sont pas en base : chercher « article d'offre caché à la
+--    lecture » dans les journaux Vercel.
 SELECT o.restaurant_id,
        o.title                                    AS offre,
        coalesce(a.status, 'aucun')                AS article,
