@@ -293,7 +293,11 @@ export type HoursPoint = {
   /** Borne coupée à la fenêtre de sept jours : l'heure réelle est au-delà. */
   truncated?: boolean;
 };
-export type HoursBlock = { openNow?: boolean; periods?: { open?: HoursPoint; close?: HoursPoint }[]; nextOpenTime?: string };
+export type HoursBlock = {
+  openNow?: boolean; periods?: { open?: HoursPoint; close?: HoursPoint }[]; nextOpenTime?: string;
+  /** Horaires « courants » seulement : les jours dont la fiche annonce des horaires exceptionnels (fenêtre de sept jours). */
+  specialDays?: { date?: { year?: number; month?: number; day?: number } }[];
+};
 
 export interface PlaceOrderingInfo {
   rating: number | null;
@@ -310,7 +314,7 @@ export interface PlaceOrderingInfo {
 
 const ORDERING_FIELDS = [
   "rating", "userRatingCount", "businessStatus",
-  "currentOpeningHours.openNow", "currentOpeningHours.periods", "currentOpeningHours.nextOpenTime",
+  "currentOpeningHours.openNow", "currentOpeningHours.periods", "currentOpeningHours.nextOpenTime", "currentOpeningHours.specialDays",
   "regularOpeningHours.openNow", "regularOpeningHours.periods", "regularOpeningHours.nextOpenTime",
   "attributions",
 ].join(",");

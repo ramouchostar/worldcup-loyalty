@@ -34,18 +34,24 @@ export const closedByRestaurant = (s: PageSettings, now: Date): boolean => isClo
 /** L'envoi d'une commande doit-il lire la fiche ? Jamais avec ses propres horaires ni pendant une fermeture saisie. */
 export const needsGoogleForOrder = (s: PageSettings, now: Date): boolean => !usesOwnHours(s) && !closedByRestaurant(s, now);
 
+/**
+ * Les horaires de la source qui l'emporte, avant les fermetures du restaurant. La même priorité sert à « ouvert maintenant »
+ * (`decideHours`) et aux créneaux des jours suivants (`planning.ts`). `read` = `null` quand la fiche n'a pas été lue.
+ */
+export function sourceBase(s: PageSettings, read: FicheRead | null, now: Date): { base: HoursBase; origin: Exclude<HoursOrigin, "fermeture"> } {
+  if (usesOwnHours(s)) return { base: weeklyBase(s.weekly!, now), origin: "saisi" };
+  const google: HoursBase | null =
+    read === null || !read.ok ? null
+      : googleBase({ businessStatus: read.info.businessStatus, current: read.info.currentOpeningHours, regular: read.info.regularOpeningHours }, now);
+  if (google && google.kind !== "unknown") return { base: google, origin: "google" };
+  // Le repli ne sert que si Google a été interrogé et n'a rien dit : une fiche non lue n'est pas une fiche muette.
+  if (read !== null && s.weekly) return { base: weeklyBase(s.weekly, now), origin: "repli" };
+  return { base: { kind: "unknown" }, origin: "aucune" };
+}
+
 /** `read` = `null` quand la fiche n'a pas été lue (pas nécessaire). */
 export function decideHours(s: PageSettings, read: FicheRead | null, now: Date = new Date()): Decision {
-  const google: HoursBase | null =
-    usesOwnHours(s) || read === null || !read.ok ? null
-      : googleBase({ businessStatus: read.info.businessStatus, current: read.info.currentOpeningHours, regular: read.info.regularOpeningHours }, now);
-  let base: HoursBase = { kind: "unknown" };
-  let origin: HoursOrigin = "aucune";
-  if (usesOwnHours(s)) { base = weeklyBase(s.weekly!, now); origin = "saisi"; }
-  else if (google && google.kind !== "unknown") { base = google; origin = "google"; }
-  // Le repli ne sert que si Google a été interrogé et n'a rien dit : une fiche non lue n'est pas une fiche muette.
-  else if (read !== null && s.weekly) { base = weeklyBase(s.weekly, now); origin = "repli"; }
-
+  const { base, origin } = sourceBase(s, read, now);
   const openness = evaluateHours(base, allClosures(s), now);
   if (closedByRestaurant(s, now)) {
     // Pendant une fermeture, seule l'heure de réouverture peut venir de la source.

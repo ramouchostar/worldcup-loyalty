@@ -7,6 +7,7 @@ import type { PlaceOrderingInfo } from "../audit/places";
 import type { Openness } from "./hours";
 import { decideHours, type HoursOrigin } from "./hours-source";
 import { NO_SETTINGS, type PageSettings } from "./page-settings";
+import { planPickup, type PickupPlan, type PlanningSettings } from "./planning";
 
 /** Pourquoi la fiche n'a pas été lue. Va au journal et au compteur, jamais à l'écran du client. */
 export type FicheMiss = "pas_de_fiche" | "places_absent" | "lecture_impossible";
@@ -22,11 +23,19 @@ export type FicheView = {
   hoursFromGoogle: boolean;
   rating: { value: number; count: number } | null;
   attributions: { provider: string; url: string | null }[];
+  /** ADR 0109 — de quoi calculer les créneaux des trois jours ; `null` : aucune commande à l'avance proposée. Absent sans réglage lu. */
+  plan?: PickupPlan | null;
 };
 
 /** `read` = `null` : la fiche n'a pas pu ou pas dû être lue. Son échec ne change rien aux horaires saisis. */
-export function ficheView(read: FicheRead | null, now: Date = new Date(), settings: PageSettings = NO_SETTINGS): FicheView {
-  const { openness, origin, hoursFromGoogle } = decideHours(settings, read, now);
+export function ficheView(read: FicheRead | null, now: Date = new Date(), settings: PageSettings = NO_SETTINGS, planning?: PlanningSettings): FicheView {
+  const decision = decideHours(settings, read, now);
+  const { openness, origin } = decision;
+  // Les créneaux sortent de la MÊME lecture : aucun appel de plus à Google.
+  const outcome = planning ? planPickup(settings, planning, read, now) : null;
+  const plan = outcome?.state === "ouverte" ? outcome.plan : null;
+  // Des créneaux tirés de la fiche sont un contenu de Google montré : la mention les accompagne, même un jour de fermeture.
+  const hoursFromGoogle = decision.hoursFromGoogle || (outcome?.state === "ouverte" && outcome.fromGoogle);
   const info = read?.ok ? read.info : null;
   const rating = info && info.rating !== null && info.rating >= 1 && info.rating <= 5 && info.reviewsCount !== null && info.reviewsCount > 0
     ? { value: info.rating, count: info.reviewsCount }
@@ -38,7 +47,7 @@ export function ficheView(read: FicheRead | null, now: Date = new Date(), settin
         return provider === "" ? [] : [{ provider, url: a.providerUri && /^https?:\/\//.test(a.providerUri) ? a.providerUri : null }];
       })
     : [];
-  return { readAt: now.toISOString(), openness, origin, hoursFromGoogle, rating, attributions };
+  return { readAt: now.toISOString(), openness, origin, hoursFromGoogle, rating, attributions, ...(planning ? { plan } : {}) };
 }
 
 /** Sous la barre du panier quand le restaurant est fermé : d'où vient cette réponse. */
