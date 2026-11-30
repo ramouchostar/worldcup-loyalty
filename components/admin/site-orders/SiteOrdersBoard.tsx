@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, StatusBadge } from "@/components/admin/ui";
 import { TicketView } from "@/components/admin/menu-options/KitchenTickets";
 import { readJsonSafe } from "@/lib/fetch-json";
 import { plural } from "@/lib/menu-options/copy";
 import { buildTickets, distinctZones } from "@/lib/menu-options/tickets";
-import { STATUS_LABEL, isOpen, minutesToReady, toTicketLines, type OrderStatus } from "@/lib/site-orders/order";
+import { STATUS_LABEL, isOpen, isPlanned, isUpcoming, launchAt, minutesToReady, toTicketLines, type OrderStatus } from "@/lib/site-orders/order";
+import { dayName, dayWord, fullDay, pickupDay, pickupTime, pickupWhen } from "@/lib/site-orders/pickup-text";
 import { acknowledge, alertTitle, gaveUp, initialAlert, stepAlert, type AlertState } from "@/lib/site-orders/alert";
 import type { ConsoleOrder } from "@/lib/site-offers/console";
 import type { OfferAnswer } from "@/lib/site-offers/offers";
@@ -15,6 +17,8 @@ import { chime, createAudio, keepScreenOn, readSoundPref, resumeAudio, writeSoun
 // ADR 0099 §2 — « Commandes du site » : ce que les clients ont commandé sur le site, retrait et paiement au comptoir.
 // Pas d'imprimante pour l'instant : le restaurateur lit l'écran, et un carillon l'avertit d'une nouvelle commande (ADR 0099 §10,
 // lib/site-orders/alert.ts). La liste se rafraîchit seule : toutes les 10 secondes avec le son, 15 sinon.
+// ADR 0109 §6 — les commandes à l'avance attendent dans « Planifiées », par jour et par heure, et montent dans « À préparer »
+// à leur lancement en cuisine (maquette, écran 5). L'heure passe même sans nouvelle lecture : un lancement sonne à son heure.
 
 type Phase = "loading" | "closed" | "unavailable" | "error" | "ready";
 /** « blocked » : le restaurateur a activé le son, mais le navigateur veut un nouvel appui avant de jouer (page rechargée, iPhone). */
@@ -36,35 +40,59 @@ type CardProps = {
   o: ConsoleOrder;
   now: number;
   busy: boolean;
+  /** Les commandes à l'avance existent : une commande « dès que possible » le dit. */
+  planning: boolean;
   onChange: (id: string, status: OrderStatus, reason?: string) => void;
   onAnswer: (orderId: string, offerId: string, answer: OfferAnswer) => void;
 };
+
+/** Les raisons proposées à l'annulation d'une commande à l'avance : la trace les regroupe (ADR 0109). */
+const CANCEL_REASONS = ["Fermé à cette heure-là", "Horaires affichés faux", "Plat épuisé", "Le client a appelé", "Client injoignable"];
 
 const answerBtn = (on: boolean) => `${btn} min-w-0 flex-1 basis-[140px] border text-ink disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-boost-olive-dark bg-boost-olive/10" : "border-ink-faint bg-white hover:border-ink"}`;
 
 /** « Avec un menu. » : les conditions finissent par un point avant la phrase suivante. */
 const sentence = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`);
 
-function OrderCard({ o, now, busy, onChange, onAnswer }: CardProps) {
+function OrderCard({ o, now, busy, planning, onChange, onAnswer }: CardProps) {
   const [tickets, setTickets] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
   const lines = toTicketLines(o.lines);
   const zones = distinctZones(lines.map((l) => l.zone));
+  const scheduled = o.pickupAt ? { day: fullDay(pickupDay(o.pickupAt)), time: pickupTime(o.pickupAt) } : undefined;
   const shown = tickets
-    ? buildTickets({ number: o.number, firstName: o.firstName, pickup: "", lines }, { split: zones.length > 1, cashier: zones.length > 1 })
+    ? buildTickets({ number: o.number, firstName: o.firstName, pickup: "", lines, scheduled }, { split: zones.length > 1, cashier: zones.length > 1 })
     : [];
-  const prep = minutesToReady(o.createdAt, o.readyAt);
+  const prep = isPlanned(o) ? null : minutesToReady(o.createdAt, o.readyAt);
+  const tone = o.status === "annulee" ? "danger" : o.status === "prete" ? "good" : o.status === "retiree" ? "neutral" : "warn";
+  const otherDay = o.pickupAt && pickupDay(o.pickupAt) !== pickupDay(new Date(now).toISOString());
 
   return (
     <li className="min-w-0 space-y-3 rounded-xl border border-paper-border bg-white p-4">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="break-words text-[32px] font-semibold leading-tight text-ink">{o.firstName}</span>
-        <span className="text-[15px] text-ink-muted">N° {o.number}</span>
-        <StatusBadge tone={o.status === "annulee" ? "danger" : o.status === "prete" ? "good" : o.status === "retiree" ? "neutral" : "warn"}>{STATUS_LABEL[o.status]}</StatusBadge>
-        <span className="text-[13px] text-ink-muted">{ago(o.createdAt, now)}</span>
-        {prep !== null && <span className="text-[13px] text-ink-muted">prête en {prep} min</span>}
-      </div>
+      {o.pickupAt ? (
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <div className="min-w-0">
+            <span className="block text-[32px] font-semibold leading-tight tabular-nums text-ink">{pickupTime(o.pickupAt)}</span>
+            {otherDay && <span className="block text-[15px] font-semibold text-ink">{dayName(pickupDay(o.pickupAt), new Date(now))}</span>}
+            <span className="break-words text-[17px] font-semibold text-ink">{o.firstName}</span>{" "}
+            <span className="text-[15px] text-ink-muted">N° {o.number}</span>
+          </div>
+          <span className="flex flex-wrap gap-2">
+            <StatusBadge tone="neutral">Planifiée</StatusBadge>
+            {o.status !== "recue" && <StatusBadge tone={tone}>{STATUS_LABEL[o.status]}</StatusBadge>}
+          </span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="break-words text-[32px] font-semibold leading-tight text-ink">{o.firstName}</span>
+          <span className="text-[15px] text-ink-muted">N° {o.number}</span>
+          <StatusBadge tone={tone}>{STATUS_LABEL[o.status]}</StatusBadge>
+          {planning && <StatusBadge tone="warn">Dès que possible</StatusBadge>}
+          <span className="text-[13px] text-ink-muted">{ago(o.createdAt, now)}</span>
+          {prep !== null && <span className="text-[13px] text-ink-muted">prête en {prep} min</span>}
+        </div>
+      )}
 
       {o.phone && (
         <p className="text-[15px] text-ink">
@@ -126,7 +154,9 @@ function OrderCard({ o, now, busy, onChange, onAnswer }: CardProps) {
         <div className="space-y-2 rounded-lg border border-paper-border p-3">
           <label className="block text-[15px] font-semibold text-ink" htmlFor={`reason-${o.id}`}>Pourquoi ? Le client n&apos;est pas prévenu, appelle-le.</label>
           <input id={`reason-${o.id}`} maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Plus de poulet, client injoignable…"
+            list={isPlanned(o) ? `reasons-${o.id}` : undefined}
             className="block min-h-[44px] w-full min-w-0 rounded-lg border border-paper-border bg-white px-2.5 py-1.5 text-[15px] text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink" />
+          {isPlanned(o) && <datalist id={`reasons-${o.id}`}>{CANCEL_REASONS.map((r) => <option key={r} value={r} />)}</datalist>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={primary} disabled={busy} onClick={() => onChange(o.id, "annulee", reason)}>Confirmer l&apos;annulation</button>
             <button type="button" className={ghost} onClick={() => { setCancelling(false); setReason(""); }}>Garder la commande</button>
@@ -139,7 +169,36 @@ function OrderCard({ o, now, busy, onChange, onAnswer }: CardProps) {
   );
 }
 
-export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
+/** Une commande à venir, repliée (maquette, écran 5) : l'heure, le prénom, le lancement ; le détail s'ouvre. */
+function PlannedCard(props: CardProps) {
+  const { o } = props;
+  const [open, setOpen] = useState(false);
+  const dishes = o.lines.reduce((n, l) => n + l.qty, 0);
+  if (open) {
+    return (
+      <>
+        <OrderCard {...props} />
+        <li><button type="button" className={`${ghost} w-full`} aria-expanded onClick={() => setOpen(false)}>Replier la commande N° {o.number}</button></li>
+      </>
+    );
+  }
+  return (
+    <li className="min-w-0 space-y-2.5 rounded-xl border border-paper-border bg-white p-4">
+      <div>
+        <p className="break-words text-ink"><b className="text-[17px] font-semibold tabular-nums">{pickupTime(o.pickupAt!)}</b> <b className="text-[15px] font-semibold">{o.firstName}</b></p>
+        <p className="text-[13px] text-ink-muted">N° {o.number}, {plural(dishes, "plat", "plats")}, {euro(o.totalCents)}</p>
+        <p className="text-[13px] text-ink-muted">En cuisine à {pickupTime(launchAt(o))}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={ghost} aria-expanded={false} onClick={() => setOpen(true)}>Voir le détail</button>
+        {o.phone && <a href={`tel:${o.phone}`} className={`${ghost} inline-flex items-center`}>Appeler</a>}
+      </div>
+    </li>
+  );
+}
+
+/** `manages` : gérant ou manager, qui seuls règlent les commandes à l'avance. */
+export function SiteOrdersBoard({ restaurantId, manages = false }: { restaurantId: string; manages?: boolean }) {
   const [phase, setPhase] = useState<Phase>("loading");
   const [orders, setOrders] = useState<ConsoleOrder[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -151,10 +210,13 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
   const [soundError, setSoundError] = useState<string | null>(null);
   const [screenKept, setScreenKept] = useState<boolean | null>(null);
   const [waiting, setWaiting] = useState<string[]>([]);
+  const [announced, setAnnounced] = useState<string[]>([]);
   const [soundStopped, setSoundStopped] = useState(false);
+  const [planning, setPlanning] = useState({ ready: false, off: false });
   const soundRef = useRef<SoundState>("off");
   const ctxRef = useRef<AudioContext | null>(null);
   const alertRef = useRef<AlertState>(initialAlert());
+  const ordersRef = useRef<ConsoleOrder[] | null>(null);
   const baseTitle = useRef("");
 
   const updateSound = useCallback((v: SoundState) => { soundRef.current = v; setSound(v); }, []);
@@ -166,26 +228,44 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
     void resumeAudio(ctx).then((ok) => { if (ok) chime(ctx); else updateSound("blocked"); });
   }, [updateSound]);
 
+  /** Fait avancer l'alerte avec les commandes connues, à l'heure qu'il est. */
+  const ringFor = useCallback((list: ConsoleOrder[]) => {
+    const step = stepAlert(alertRef.current, list, Date.now());
+    alertRef.current = step.state;
+    setWaiting([...step.state.waiting]);
+    setAnnounced([...step.state.announced]);
+    setSoundStopped(gaveUp(step.state));
+    if (step.ring) playChime();
+  }, [playChime]);
+
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/site-orders?restaurantId=${encodeURIComponent(restaurantId)}`, { cache: "no-store" });
-      const { data } = await readJsonSafe<{ orders?: ConsoleOrder[]; error?: string }>(res);
+      const { data } = await readJsonSafe<{ orders?: ConsoleOrder[]; planning?: { ready: boolean; off: boolean }; error?: string }>(res);
       if (!live.current) return;
       if (res.status === 404) { setPhase("closed"); return; }
       if (res.status === 503) { setPhase("unavailable"); return; }
       if (!res.ok || !data?.orders) { setPhase((p) => (p === "ready" ? p : "error")); return; }
+      ordersRef.current = data.orders;
       setOrders(data.orders);
+      setPlanning(data.planning ?? { ready: false, off: false });
       setNow(Date.now());
       setPhase("ready");
-      const step = stepAlert(alertRef.current, data.orders, Date.now());
-      alertRef.current = step.state;
-      setWaiting([...step.state.waiting]);
-      setSoundStopped(gaveUp(step.state));
-      if (step.ring) playChime();
+      ringFor(data.orders);
     } catch {
       if (live.current) setPhase((p) => (p === "ready" ? p : "error"));
     }
-  }, [restaurantId, playChime]);
+  }, [restaurantId, ringFor]);
+
+  // L'heure passe sans lecture (réseau coupé, page lue il y a un instant) : un lancement et ses rappels sonnent à leur heure.
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!ordersRef.current) return;
+      setNow(Date.now());
+      ringFor(ordersRef.current);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [ringFor]);
 
   // Avec le son, on lit toutes les 10 secondes MÊME onglet en arrière-plan (le son joue, le navigateur ne le ralentit pas) ;
   // sans le son, toutes les 15 secondes et seulement si la page est visible.
@@ -201,10 +281,11 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
   useEffect(() => { if (readSoundPref(restaurantId)) updateSound("blocked"); }, [restaurantId, updateSound]);
 
   // L'onglet porte l'alerte : on la voit même quand la page est derrière une autre.
+  const unseen = waiting.length + announced.length;
   useEffect(() => {
     if (!baseTitle.current) baseTitle.current = document.title;
-    document.title = alertTitle(waiting.length, baseTitle.current);
-  }, [waiting.length]);
+    document.title = alertTitle(unseen, baseTitle.current);
+  }, [unseen]);
   useEffect(() => () => { if (baseTitle.current) document.title = baseTitle.current; }, []);
 
   // Une tablette qui se met en veille n'entend plus rien : on garde l'écran allumé tant que le son est actif.
@@ -246,6 +327,7 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
   function seen() {
     alertRef.current = acknowledge(alertRef.current);
     setWaiting([]);
+    setAnnounced([]);
     setSoundStopped(false);
   }
 
@@ -284,23 +366,52 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
   if (phase === "unavailable") return <Card><p className="text-[15px] text-ink">Les commandes du site ne sont pas encore activées pour ton compte. Réessaie dans un moment : nous nous en occupons.</p></Card>;
   if (phase === "error") return <Card><p role="alert" className="text-[15px] text-danger">Impossible de lire les commandes pour le moment. Recharge la page, ou réessaie dans un instant.</p></Card>;
 
-  const toPrepare = orders.filter((o) => o.status === "recue");
+  const received = orders.filter((o) => o.status === "recue");
+  const planned = received.filter((o) => isUpcoming(o, now)).sort((a, b) => Date.parse(a.pickupAt!) - Date.parse(b.pickupAt!));
+  // À préparer : les commandes à l'avance lancées d'abord, par heure de retrait, puis les « dès que possible » comme avant.
+  const toPrepare = [
+    ...received.filter((o) => isPlanned(o) && !isUpcoming(o, now)).sort((a, b) => Date.parse(a.pickupAt!) - Date.parse(b.pickupAt!)),
+    ...received.filter((o) => !isPlanned(o)),
+  ];
   const ready = orders.filter((o) => o.status === "prete");
   const done = orders.filter((o) => !isOpen(o.status));
+  /** Les commandes à l'avance existent ici : activées, ou déjà dans la liste. */
+  const withPlanning = (planning.ready && !planning.off) || orders.some(isPlanned);
+  const today = new Date(now);
+  const plannedDays = [...new Set(planned.map((o) => pickupDay(o.pickupAt!)))];
+  const card = (o: ConsoleOrder) => <OrderCard key={o.id} o={o} now={now} busy={busy} planning={withPlanning} onChange={change} onAnswer={answer} />;
+  const ringing = orders.filter((o) => waiting.includes(o.id));
+  const arriving = orders.filter((o) => announced.includes(o.id));
+  const soundHelp = (
+    <>
+      {sound === "off" && <p className="text-[13px] text-ink-muted">Le son est coupé : tu ne l&apos;entends pas. Active-le ci-dessous.</p>}
+      {sound === "blocked" && <p className="text-[13px] text-ink-muted">Le son attend un appui de ta part : touche « Réactiver le son » ci-dessous.</p>}
+    </>
+  );
 
   return (
     <div className="space-y-5">
       <p className="text-[15px] text-ink-muted">Retrait au comptoir, paiement au comptoir. Cette page se met à jour toute seule : garde-la ouverte pendant le service. Aucune imprimante n&apos;est branchée pour l&apos;instant : active le son pour être prévenu d&apos;une nouvelle commande.</p>
 
-      {waiting.length > 0 && (
+      {unseen > 0 && (
         <div role="alert" className="sticky top-2 z-20 space-y-2 rounded-xl border border-warn bg-white p-4 shadow-[0_8px_24px_rgba(12,21,9,.10)]">
-          <p className="text-[17px] font-semibold text-ink">
-            {waiting.length > 1 ? "Nouvelles commandes" : "Nouvelle commande"} :{" "}
-            {orders.filter((o) => waiting.includes(o.id)).map((o) => `${o.firstName} (N° ${o.number})`).join(", ")}
-          </p>
-          {sound === "off" && <p className="text-[13px] text-ink-muted">Le son est coupé : tu ne l&apos;entends pas. Active-le ci-dessous.</p>}
-          {sound === "blocked" && <p className="text-[13px] text-ink-muted">Le son attend un appui de ta part : touche « Réactiver le son » ci-dessous.</p>}
-          {soundStopped && <p className="text-[13px] text-ink-muted">Le son s&apos;est arrêté après 5 minutes. Cette commande attend toujours.</p>}
+          {ringing.length > 0 && (
+            <>
+              <p className="text-[17px] font-semibold text-ink">
+                {ringing.every(isPlanned) ? "À préparer maintenant" : ringing.length > 1 ? "Nouvelles commandes" : "Nouvelle commande"} :{" "}
+                {ringing.map((o) => `${o.firstName} (N° ${o.number}${o.pickupAt ? `, retrait ${pickupWhen(o.pickupAt, today)}` : ""})`).join(", ")}
+              </p>
+              {soundStopped && <p className="text-[13px] text-ink-muted">Le son s&apos;est arrêté après 5 minutes. Cette commande attend toujours.</p>}
+            </>
+          )}
+          {arriving.length > 0 && (
+            <>
+              <p className="text-[17px] font-semibold text-ink">{arriving.length > 1 ? "Nouvelles commandes planifiées" : "Nouvelle commande planifiée"}</p>
+              {arriving.map((o) => <p key={o.id} className="break-words text-[15px] text-ink">{o.firstName}, N° {o.number}, pour {pickupWhen(o.pickupAt!, today)}.</p>)}
+              <p className="text-[15px] text-ink">{ringing.length > 0 ? "Pour plus tard." : "Rien à préparer maintenant."}</p>
+            </>
+          )}
+          {soundHelp}
           <button type="button" className={primary} onClick={seen}>J&apos;ai vu</button>
         </div>
       )}
@@ -321,6 +432,7 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
             : sound === "blocked"
               ? "Ton navigateur demande un appui à chaque ouverture de la page avant de jouer un son. Touche « Réactiver le son »."
               : "Sans le son, tu ne vois une commande que si tu regardes l'écran. Active-le sur cet appareil et garde cette page ouverte."}
+          {sound === "on" && withPlanning && " Pour une commande à l'avance : un seul son à son arrivée, puis le carillon quand il faut la préparer."}
         </p>
         {sound === "on" && screenKept === true && <p className="text-[13px] text-ink-muted">L&apos;écran reste allumé tant que cette page est ouverte.</p>}
         {sound === "on" && screenKept === false && <p className="text-[13px] text-warn">Cet appareil peut se mettre en veille, et il n&apos;entendra plus rien. Branche-le et règle la veille sur « jamais ».</p>}
@@ -330,21 +442,45 @@ export function SiteOrdersBoard({ restaurantId }: { restaurantId: string }) {
 
       <section className="space-y-3" aria-label="À préparer">
         <h2 className="text-[17px] font-semibold text-ink">À préparer ({toPrepare.length})</h2>
-        {toPrepare.length === 0 ? <p className="text-[15px] text-ink-muted">Aucune commande à préparer.</p> : <ul className="space-y-3">{toPrepare.map((o) => <OrderCard key={o.id} o={o} now={now} busy={busy} onChange={change} onAnswer={answer} />)}</ul>}
+        {toPrepare.length === 0 ? <p className="text-[15px] text-ink-muted">Aucune commande à préparer.</p> : <ul className="space-y-3">{toPrepare.map(card)}</ul>}
       </section>
+
+      {withPlanning && (
+        <section className="space-y-3" aria-label="Planifiées">
+          <h2 className="text-[17px] font-semibold text-ink">Planifiées ({planned.length})</h2>
+          {planned.length === 0 && <p className="text-[15px] text-ink-muted">Aucune commande à venir.</p>}
+          {plannedDays.map((day) => (
+            <div key={day} className="space-y-3">
+              <h3 className="text-[13px] font-semibold text-ink-muted">{dayWord(day, today).startsWith("le ") ? fullDay(day) : dayName(day, today)}</h3>
+              <ul className="space-y-3">
+                {planned.filter((o) => pickupDay(o.pickupAt!) === day).map((o) => <PlannedCard key={o.id} o={o} now={now} busy={busy} planning onChange={change} onAnswer={answer} />)}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className="space-y-3" aria-label="Prêtes">
         <h2 className="text-[17px] font-semibold text-ink">Prêtes, à retirer ({ready.length})</h2>
-        {ready.length === 0 ? <p className="text-[15px] text-ink-muted">Aucune commande n&apos;attend le client.</p> : <ul className="space-y-3">{ready.map((o) => <OrderCard key={o.id} o={o} now={now} busy={busy} onChange={change} onAnswer={answer} />)}</ul>}
+        {ready.length === 0 ? <p className="text-[15px] text-ink-muted">Aucune commande n&apos;attend le client.</p> : <ul className="space-y-3">{ready.map(card)}</ul>}
       </section>
 
       {done.length > 0 && (
         <details className="space-y-3">
           <summary className="cursor-pointer text-[17px] font-semibold text-ink">Terminées depuis 24 h ({done.length})</summary>
-          <ul className="mt-3 space-y-3">{done.map((o) => <OrderCard key={o.id} o={o} now={now} busy={busy} onChange={change} onAnswer={answer} />)}</ul>
+          <ul className="mt-3 space-y-3">{done.map(card)}</ul>
         </details>
       )}
-      <p className="text-[13px] text-ink-muted">{plural(orders.length, "commande", "commandes")} sur les dernières 24 heures.</p>
+      <p className="text-[13px] text-ink-muted">
+        {withPlanning
+          ? `${plural(orders.length, "commande", "commandes")} : celles en cours, à venir comprises, et les terminées depuis 24 heures.`
+          : `${plural(orders.length, "commande", "commandes")} sur les dernières 24 heures.`}
+      </p>
+      {manages && planning.ready && (
+        <Link href={`/admin/${restaurantId}/commandes-du-site/avance`} className={`${ghost} flex w-full items-center justify-center text-center`}>
+          Fermer un jour ou couper les commandes à l&apos;avance
+        </Link>
+      )}
     </div>
   );
 }

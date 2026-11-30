@@ -7,16 +7,19 @@
 //  - une commande « prête » jamais retirée ni annulée (le client n'est pas venu, ou on a oublié de le dire : ses points en dépendent) ;
 //  - des envois qui ont échoué et ouvert le secours WhatsApp (ADR 0107 §10) : ces commandes ne sont PAS enregistrées ;
 //  - des refus en série : une panne de notre côté, ou des clients qui butent sur la carte (plat disparu, choix impossible) ;
-//  - aucun horaire lisible (ADR 0109 §3) : la page ne prend alors aucune commande.
+//  - aucun horaire lisible (ADR 0109 §3) : la page ne prend alors aucune commande ;
+//  - ADR 0109 §6, commandes planifiées : le délai court depuis le LANCEMENT en cuisine (pas l'envoi), l'heure de retrait passée
+//    sans « prête » se dit à part, et un jour devenu fermé demande d'appeler le client.
 // Les seuils sont des défauts de produit, à recalibrer avec les premières commandes réelles (ADR 0065).
 
 import type { HoursCause } from "./hours-source";
-import { brusselsDay } from "./order";
+import { brusselsDay, isPlanned, launchAt } from "./order";
+import { pickupDay, pickupTime, pickupWhen } from "./pickup-text";
 import type { OrderView } from "./service";
 
-/** Une commande « reçue » depuis plus de ce délai, sans être « prête », devient une alerte. */
+/** Une commande « reçue » depuis plus de ce délai après son lancement (l'envoi pour « dès que possible »), sans être « prête », devient une alerte. */
 export const WAITING_MINUTES = 10;
-/** Une commande « prête » depuis plus de ce délai, sans être retirée ni annulée, devient une alerte. */
+/** Une commande « prête » depuis plus de ce délai (compté au plus tôt depuis l'heure de retrait), sans être retirée ni annulée, devient une alerte. */
 export const READY_FORGOTTEN_MINUTES = 120;
 /** Les refus se comptent sur cette fenêtre glissante (pas « aujourd'hui » : un service finit après minuit). */
 export const REFUSAL_WINDOW_HOURS = 12;
@@ -61,7 +64,7 @@ const HOURS_DETAIL: Record<HoursCause, string> = {
   sans_horaires: "Google ne donne pas d'horaires pour ton restaurant.",
 };
 
-export type AlertId = "horaires_illisibles" | "commande_en_attente" | "panne" | "commande_oubliee" | "secours_whatsapp" | "clients_bloques";
+export type AlertId = "horaires_illisibles" | "jour_ferme" | "retrait_depasse" | "commande_en_attente" | "panne" | "commande_oubliee" | "secours_whatsapp" | "clients_bloques";
 
 export type NinaAlert = {
   id: AlertId;
@@ -83,6 +86,8 @@ export type AlertInput = {
   now: number;
   /** Aucun horaire lisible (`hoursProblem`) et où le régler ; absent pour qui ne peut pas le régler. */
   hours?: { cause: HoursCause; href: string } | null;
+  /** Les commandes à l'avance tombées sur un moment que le restaurant a fermé (`plannedOnClosedDay`). */
+  closed?: readonly OrderView[];
 };
 
 const minutesSince = (iso: string, now: number): number => Math.max(0, Math.floor((now - Date.parse(iso)) / 60000));
@@ -95,8 +100,21 @@ function nameOrders(orders: readonly OrderView[]): string {
   return rest > 0 ? `${shown.join(", ")} et ${rest} autre${rest > 1 ? "s" : ""}` : shown.join(", ");
 }
 
+/** Depuis quand une commande « prête » attend son client : « prête », ou l'heure de retrait si elle est plus tardive. */
+export function forgottenSince(o: { createdAt: string; readyAt: string | null; pickupAt?: string | null }): string {
+  const ready = o.readyAt ?? o.createdAt;
+  return o.pickupAt && Date.parse(o.pickupAt) > Date.parse(ready) ? o.pickupAt : ready;
+}
+
+/** « N° 0147 (Amina), au 0470 12 34 56 ». Sans téléphone (effacé), le numéro et le prénom suffisent. */
+const reach = (o: OrderView): string => `N° ${o.number} (${o.firstName})${o.phone ? `, au ${o.phone}` : ""}`;
+const call = (o: OrderView): { link?: NinaAlert["link"] } => (o.phone ? { link: { href: `tel:${o.phone}`, label: `Appeler le ${o.phone}` } } : {});
+const byPickup = (a: OrderView, b: OrderView) => Date.parse(a.pickupAt!) - Date.parse(b.pickupAt!);
+/** « 12:30 » aujourd'hui, « 12:30 hier » sinon. */
+const timeToday = (at: string, now: Date): string => (pickupDay(at) === brusselsDay(now) ? pickupTime(at) : pickupWhen(at, now));
+
 /** Les alertes à montrer maintenant, les plus graves d'abord. Aucune alerte = rien à dire : la liste est vide, jamais un « tout va bien » inventé. */
-export function computeAlerts({ orders, refusals, now, hours }: AlertInput): NinaAlert[] {
+export function computeAlerts({ orders, refusals, now, hours, closed = [] }: AlertInput): NinaAlert[] {
   const out: NinaAlert[] = [];
 
   if (hours) {
@@ -111,9 +129,42 @@ export function computeAlerts({ orders, refusals, now, hours }: AlertInput): Nin
     });
   }
 
-  const waiting = orders.filter((o) => o.status === "recue" && minutesSince(o.createdAt, now) >= WAITING_MINUTES).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  if (closed.length > 0) {
+    const list = [...closed].sort(byPickup);
+    const one = list.length === 1;
+    const at = new Date(now);
+    out.push({
+      id: "jour_ferme",
+      tone: "danger",
+      title: one ? "Une commande à l'avance tombe quand tu es fermé : appelle le client" : `${list.length} commandes à l'avance tombent quand tu es fermé : appelle les clients`,
+      detail: `${list.slice(0, 3).map((o) => `${reach(o)}, pour ${pickupWhen(o.pickupAt!, at)}`).join(" ; ")}${list.length > 3 ? ` et ${list.length - 3} autres` : ""}. Si tu ne peux pas ${one ? "la" : "les"} servir, appelle ${one ? "le client" : "les clients"} puis annule.`,
+      signature: list.map((o) => o.id).sort().join(","),
+      ...call(list[0]),
+    });
+  }
+
+  const missed = orders.filter((o) => o.status === "recue" && isPlanned(o) && Date.parse(o.pickupAt!) <= now).sort(byPickup);
+  if (missed.length > 0) {
+    const one = missed.length === 1;
+    const at = new Date(now);
+    out.push({
+      id: "retrait_depasse",
+      tone: "danger",
+      title: one ? `La commande de ${timeToday(missed[0].pickupAt!, at)} n'est pas prête` : `${missed.length} commandes à l'avance ne sont pas prêtes à leur heure`,
+      detail: one
+        ? `N° ${missed[0].number} (${missed[0].firstName}). Passe-la en « prête », ou appelle ${missed[0].phone ? `le ${missed[0].phone}` : "le client"}.`
+        : `${missed.slice(0, 3).map((o) => `${reach(o)}, pour ${timeToday(o.pickupAt!, at)}`).join(" ; ")}${missed.length > 3 ? ` et ${missed.length - 3} autres` : ""}. Passe-les en « prête », ou appelle les clients.`,
+      signature: missed.map((o) => o.id).sort().join(","),
+      ...call(missed[0]),
+    });
+  }
+
+  // Une commande dont l'heure de retrait est passée a sa propre alerte ci-dessus : elle n'est pas dite deux fois.
+  const waiting = orders
+    .filter((o) => o.status === "recue" && !(isPlanned(o) && Date.parse(o.pickupAt!) <= now) && Date.parse(launchAt(o)) <= now && minutesSince(launchAt(o), now) >= WAITING_MINUTES)
+    .sort((a, b) => Date.parse(launchAt(a)) - Date.parse(launchAt(b)));
   if (waiting.length > 0) {
-    const oldest = minutesSince(waiting[0].createdAt, now);
+    const oldest = minutesSince(launchAt(waiting[0]), now);
     out.push({
       id: "commande_en_attente",
       tone: "danger",
@@ -135,8 +186,8 @@ export function computeAlerts({ orders, refusals, now, hours }: AlertInput): Nin
   }
 
   const forgotten = orders
-    .filter((o) => o.status === "prete" && minutesSince(o.readyAt ?? o.createdAt, now) >= READY_FORGOTTEN_MINUTES)
-    .sort((a, b) => Date.parse(a.readyAt ?? a.createdAt) - Date.parse(b.readyAt ?? b.createdAt));
+    .filter((o) => o.status === "prete" && minutesSince(forgottenSince(o), now) >= READY_FORGOTTEN_MINUTES)
+    .sort((a, b) => Date.parse(forgottenSince(a)) - Date.parse(forgottenSince(b)));
   if (forgotten.length > 0) {
     const one = forgotten.length === 1;
     out.push({

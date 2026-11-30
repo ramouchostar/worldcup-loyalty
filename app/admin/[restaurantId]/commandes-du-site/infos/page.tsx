@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHeader, Restricted } from "@/components/admin/ui";
-import { BackLink } from "@/components/admin/site-orders/info-ui";
+import { BackLink, textLink } from "@/components/admin/site-orders/info-ui";
 import { PageInfoView } from "@/components/admin/site-orders/PageInfoView";
 import { canManageEstablishment, getAdminAccess } from "@/lib/admin-guard";
 import { createServerSupabaseClient } from "@/lib/supabase";
@@ -23,6 +24,8 @@ export default async function SiteInfoPage({ params }: { params: Promise<{ resta
         <PageHeader title="Infos de ma page" subtitle="Ce que tes clients voient quand ils commandent." />
       </div>
       <PageInfoView restaurantId={restaurantId} />
+      {/* ADR 0109 — mêmes droits que cette page ; l'écran dit lui-même quand ce n'est pas encore activé. */}
+      <Link href={`/admin/${restaurantId}/commandes-du-site/avance`} className={textLink}>Commandes à l&apos;avance</Link>
     </div>
   );
 }

@@ -36,6 +36,10 @@ export type SettingsPatch = Partial<{
   offers_terrace: boolean;
   offers_dine_in: boolean;
   offers_match_screen: boolean;
+  /** Les commandes à l'avance (ADR 0109, migration 20261130-1500). */
+  planning_off: boolean;
+  prep_minutes: number;
+  confirmed_days: string[];
 }>;
 
 const failed = (what: string, error: DbError): SaveOutcome => {
