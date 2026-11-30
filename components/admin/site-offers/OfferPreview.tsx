@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, PageHeader } from "@/components/admin/ui";
 import type { ConsoleOffer } from "@/lib/site-offers/console";
 import { checkBox, ghostButton, primaryButton, textLink } from "../site-orders/info-ui";
+import { NoArticleNote } from "./NoArticleNote";
 
 // « Voici ce que verront tes clients » (ADR 0110 §3, maquette) : l'aperçu exact, la case « Mon équipe est prévenue », puis
 // « Oui, publier ». Une offre publiée ne se modifie plus.
@@ -15,7 +16,9 @@ const Row = ({ term, children }: { term: string; children: string }) => (
   </div>
 );
 
-export function OfferPreview({ offer, onEdit, onLater, onPublish }: { offer: ConsoleOffer; onEdit: () => void; onLater: () => void; onPublish: () => Promise<string | null> }) {
+type Props = { offer: ConsoleOffer; promoArticles: boolean; onEdit: () => void; onLater: () => void; onPublish: () => Promise<string | null> };
+
+export function OfferPreview({ offer, promoArticles, onEdit, onLater, onPublish }: Props) {
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +48,7 @@ export function OfferPreview({ offer, onEdit, onLater, onPublish }: { offer: Con
           <Row term="Ajouté par la page">La remise se fait au comptoir. Le total affiché sur le site ne la compte pas.</Row>
         </dl>
       </Card>
+      <NoArticleNote title={offer.title} promoArticles={promoArticles} />
       <p className="rounded-lg border border-warn bg-warn/10 px-3.5 py-3 text-[15px] text-ink">Une fois publiée, l&apos;offre ne se modifie plus. Tu peux l&apos;arrêter à tout moment et la reprendre.</p>
       <label className="flex min-h-[44px] items-start gap-3 text-[15px] text-ink">
         <input type="checkbox" className={`${checkBox} mt-0.5`} checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />

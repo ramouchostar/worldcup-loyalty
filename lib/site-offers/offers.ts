@@ -114,8 +114,8 @@ export function offerPhase(o: OfferRow, today: string, orderable: ReadonlySet<st
 export type ArticleProblem = "promo_finie" | "promo_plat" | "promo_pas_aujourdhui";
 
 /**
- * `needToday` : publier demande que l'offre vaille aujourd'hui ; lire un article déjà en ligne demande seulement qu'elle
- * ne soit ni arrêtée, ni finie, ni masquée (il dit lui-même ses jours).
+ * `needToday` : lire un article en ligne, ou le publier, demande que l'offre vaille aujourd'hui. Le préparer ou le
+ * revérifier avant son jour demande seulement qu'elle ne soit ni arrêtée, ni finie, ni masquée.
  */
 export function articleProblem(o: OfferRow | null, today: string, orderable: ReadonlySet<string>, needToday: boolean): ArticleProblem | null {
   if (!o || o.state !== "publiee" || lastValidDay(o) < today) return "promo_finie";
@@ -190,7 +190,8 @@ export function forbiddenWord(text: string): string | null {
   return FORBIDDEN.find(([re]) => re.test(s))?.[1] ?? null;
 }
 
-const clean = (v: string) => v.replace(/[<>\u0000-\u001f\u007f]/g, " ").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim();
+/** Le texte tel qu'il sera enregistré (sans code, sans caractères invisibles, espaces réduits). */
+export const cleanOfferText = (v: string) => v.replace(/[<>\u0000-\u001f\u007f]/g, " ").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isOfferId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 
@@ -202,10 +203,10 @@ const no = (error: string): { ok: false; error: string } => ({ ok: false, error 
 export function checkOfferFields(raw: unknown, today: string): Checked<OfferFields> {
   if (typeof raw !== "object" || raw === null) return no("Requête invalide.");
   const r = raw as Record<string, unknown>;
-  const title = typeof r.title === "string" ? clean(r.title) : "";
+  const title = typeof r.title === "string" ? cleanOfferText(r.title) : "";
   if (title === "") return no("Donne un titre à ton offre.");
   if (title.length > TITLE_MAX) return no(`Le titre tient en ${TITLE_MAX} caractères.`);
-  const conditions = typeof r.conditions === "string" ? clean(r.conditions) : "";
+  const conditions = typeof r.conditions === "string" ? cleanOfferText(r.conditions) : "";
   if (conditions.length > CONDITIONS_MAX) return no(`Les conditions tiennent en ${CONDITIONS_MAX} caractères.`);
   const word = forbiddenWord(title) ?? forbiddenWord(conditions);
   if (word) return no(`Retire le mot « ${word} » : les points, les cadeaux et les coupons appartiennent au programme de fidélité.`);

@@ -195,6 +195,7 @@ export function sourceDetails(facts: Facts, p: { hasDish: boolean; offerings: Of
   const ticked = p.offerings.onSite || p.offerings.terrace || p.offerings.screen;
   out.push(ticked ? "Ce que tu proposes (sur place, terrasse, écran) : les infos de ta page." : "« À emporter » : ta page de commande.");
   out.push(`Retiré tout seul ${endLabel(p.expiresAt, facts.day)}${facts.kind === "promo" ? ", ou dès que ton offre s'arrête" : ""}.`);
+  if (facts.kind === "promo" && facts.weekdays !== null) out.push("Les jours où ton offre ne vaut pas, tes clients ne voient pas l'article.");
   return out;
 }
 

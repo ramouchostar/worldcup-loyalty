@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/admin/ui";
 import type { ConsoleOffer } from "@/lib/site-offers/console";
 import { CONDITIONS_MAX, MAX_DAYS, TITLE_MAX } from "@/lib/site-offers/offers";
 import { checkBox, ghostButton, primaryButton, textField, textLink } from "../site-orders/info-ui";
+import { NoArticleNote } from "./NoArticleNote";
 
 // « Nouvelle offre » (ADR 0110, maquette) : un titre, des conditions et un plat facultatifs, deux dates, les jours où elle
 // vaut. Le serveur relit tout.
@@ -34,11 +35,13 @@ type Props = {
   initial: OfferDraft;
   dishes: { id: string; name: string }[];
   today: string;
+  /** Le restaurant publie automatiquement un article par promo. */
+  promoArticles: boolean;
   onBack: () => void;
   onSave: (draft: OfferDraft, then: "apercu" | "liste") => Promise<string | null>;
 };
 
-export function OfferForm({ initial, dishes, today, onBack, onSave }: Props) {
+export function OfferForm({ initial, dishes, today, promoArticles, onBack, onSave }: Props) {
   const [fields, setFields] = useState(initial.fields);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,6 +67,7 @@ export function OfferForm({ initial, dishes, today, onBack, onSave }: Props) {
         <input type="text" maxLength={TITLE_MAX} value={fields.title} placeholder="Ce que le client gagne, en une phrase" onChange={(e) => set({ title: e.target.value })} className={`${textField} font-normal`} />
         <span className="text-[13px] font-normal text-ink-muted">{TITLE_MAX} caractères au plus</span>
       </label>
+      <NoArticleNote title={fields.title} promoArticles={promoArticles} />
 
       <label className="flex flex-col gap-1 text-[15px] font-semibold text-ink">
         Conditions (facultatif)

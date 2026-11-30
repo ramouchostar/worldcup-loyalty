@@ -207,6 +207,17 @@ test("après le dernier jour valable, l'article ne se lit plus", async () => {
   assert.equal(await findOnlinePost(w.deps().posts, RESTO, post.slug, new Date("2026-11-29T08:00:00Z")), null);
 });
 
+test("offre à jours choisis : l'article ne se lit que les jours où elle vaut, puis revient", async () => {
+  const w = await notified({ weekdays: [6], last_day: "2026-12-05" }); // les samedis 28 novembre et 5 décembre
+  const o = one(w);
+  assert.match(sourceDetails(o.facts, { hasDish: true, offerings: w.state.offerings, expiresAt: o.expires_at }).at(-1)!, /Les jours où ton offre ne vaut pas/);
+  await run(w, at10(SAT));
+  const post = w.posts.get(o.post_id!)!;
+  const read = (day: string) => readableByOffer([post], [...w.state.offers.values()], new Set([DISH_ID]), day).length;
+  assert.deepEqual([read(SAT), read(SUN), read(TUE), read("2026-12-05"), read("2026-12-06")], [1, 0, 0, 1, 0]);
+  assert.equal(w.posts.get(post.id)!.status, "en_ligne"); // caché, pas retiré
+});
+
 test("un titre avec un prix : pas d'article, et « Pas publiés » dit pourquoi", async () => {
   const w = await setup(offer({ title: "Menu poulet à 9,90 €" }));
   await run(w, at17(FRI));
