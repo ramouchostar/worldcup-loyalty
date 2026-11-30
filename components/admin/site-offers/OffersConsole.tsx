@@ -12,7 +12,7 @@ import { OfferCard } from "./OfferCard";
 
 // ADR 0110 — « Offres de ta page » : suivre et arrêter, écrire, voir l'aperçu et dire « Oui ». Maquette validée le 2026-11-26.
 
-export type OffersData = { activated: boolean; canWrite: boolean; today: string; offers: ConsoleOffer[]; dishes: { id: string; name: string }[] };
+export type OffersData = { activated: boolean; canWrite: boolean; today: string; promoArticles: boolean; offers: ConsoleOffer[]; dishes: { id: string; name: string }[] };
 
 type View = { screen: "liste" } | { screen: "saisie"; draft: OfferDraft } | { screen: "apercu"; id: string };
 
@@ -68,6 +68,7 @@ export function OffersConsole({ restaurantId }: { restaurantId: string }) {
         initial={view.draft}
         dishes={data.dishes}
         today={data.today}
+        promoArticles={data.promoArticles}
         onBack={() => show({ screen: "liste" })}
         onSave={async (draft, then) => {
           const r = await send({ action: "save", id: draft.id, copiedFrom: draft.copiedFrom, offer: draft.fields });
@@ -86,6 +87,7 @@ export function OffersConsole({ restaurantId }: { restaurantId: string }) {
     return (
       <OfferPreview
         offer={previewed}
+        promoArticles={data.promoArticles}
         onEdit={() => show({ screen: "saisie", draft: draftFrom(previewed, "modifier") })}
         onLater={() => show({ screen: "liste" })}
         onPublish={async () => {
