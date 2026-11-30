@@ -160,6 +160,18 @@ test("l'écran des offres : états, phrases, chiffres, et pourquoi une offre est
   assert.equal(view(true)[0].warning, "Tes clients ne la voient pas : le plat « Menu poulet » n'est plus proposé à la commande.");
 });
 
+test("un jour où l'offre ne vaut pas : l'article est caché, et la console dit quand il revient", async () => {
+  const m = memory();
+  const o = await published(m);
+  m.rows.set(o.id, { ...m.rows.get(o.id)!, weekdays: [2] }); // le mardi seulement ; NOW est un vendredi
+  const rows = [{ id: "p1", offer_id: o.id, status: "en_ligne" as const }];
+  assert.deepEqual(await gateByOffer(R, rows, NOW, m.db), []);
+  assert.equal((await offerArticleNotes(R, rows, NOW, m.db)).get("p1"), "Tes clients ne le voient pas aujourd'hui : son offre ne vaut pas ce jour. Il revient le 1er décembre.");
+  const tuesday = new Date("2026-12-01T11:00:00Z");
+  assert.equal((await gateByOffer(R, rows, tuesday, m.db)).length, 1);
+  assert.equal((await offerArticleNotes(R, rows, tuesday, m.db)).size, 0);
+});
+
 test("un article d'offre se lit tant que l'offre tient ; illisibles, les offres cachent leurs articles", async () => {
   const m = memory();
   const o = await published(m);

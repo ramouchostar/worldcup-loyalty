@@ -27,7 +27,12 @@ export async function readPostCards(restaurantId: string, limit: number = LIST_M
 export async function readPublicPost(restaurantId: string, slug: string, dishes: ReadonlyMap<string, PublicDish>): Promise<PublicPost | null> {
   try {
     const row = await findOnlinePost(supabasePostsDb(), restaurantId, slug);
-    if (!row || (await gateByOffer(restaurantId, [row])).length === 0) return null;
+    if (!row) return null;
+    if ((await gateByOffer(restaurantId, [row])).length === 0) {
+      // Trace (ADR 0112 §11) : quelqu'un a suivi un lien vers un article que son offre cache aujourd'hui.
+      console.info(`[blog] article d'offre caché à la lecture : restaurant=${restaurantId} article=${row.id}`);
+      return null;
+    }
     const urls = await signPhotoUrls(photoPaths(readBlocks(row.published_blocks)));
     return publicPost(row, urls, dishes);
   } catch (e) {

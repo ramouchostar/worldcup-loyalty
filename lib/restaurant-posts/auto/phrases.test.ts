@@ -127,6 +127,7 @@ test("l'article d'une offre ne promet pas plus que la page : dates, jours, compt
     "Titre, jours et dates : ton offre.",
     "« À emporter » : ta page de commande.",
     "Retiré tout seul mardi 15 décembre au soir, ou dès que ton offre s'arrête.",
+    "Les jours où ton offre ne vaut pas, tes clients ne voient pas l'article.",
   ]);
 });
 
