@@ -7,8 +7,11 @@ import { supabaseOffersDb } from "../site-offers/db";
 import { OffersUnavailableError, liveOffers } from "../site-offers/service";
 import { VIEW_REASON_PREFIX } from "./fiche";
 import { readFiche } from "./fiche-db";
-import { decideForOrder } from "./hours-source";
+import { decideForOrder, decideHours, usesOwnHours } from "./hours-source";
 import { readPageSettings } from "./page-settings-db";
+import { planPickup } from "./planning";
+import { readPlanning } from "./planning-db";
+import { PLANNED_LIMIT_ERROR, consoleReads } from "./queries";
 import type { CatalogItem, OrderStatus } from "./order";
 import { SiteOrdersUnavailableError, type NewOrderRow, type OrderRow, type OrdersDb } from "./service";
 
@@ -27,6 +30,26 @@ export function supabaseOrdersDb(): OrdersDb {
     // fermeture qu'il a annoncée. Aucun cache (conditions Google Maps Platform).
     async readOpenness(restaurantId, now) {
       return (await decideForOrder(await readPageSettings(restaurantId), () => readFiche(restaurantId), now)).openness;
+    },
+    // ADR 0109 — une heure demandée se juge sur les jours à venir : la fiche est lue (une fois) même un jour fermé par le
+    // restaurant, jamais avec ses propres horaires, ni quand les commandes à l'avance ne sont pas ouvertes.
+    async readPickup(restaurantId, now) {
+      const planning = await readPlanning(restaurantId);
+      if (!planning.ready || planning.off) return { openness: { state: "inconnu" as const }, outcome: { state: planning.ready ? ("coupee" as const) : ("non_activee" as const) } };
+      const settings = await readPageSettings(restaurantId);
+      const read = usesOwnHours(settings) ? null : await readFiche(restaurantId);
+      return { openness: decideHours(settings, read, now).openness, outcome: planPickup(settings, planning, read, now) };
+    },
+    async countOpenPlanned(restaurantId, memberId, sinceIso) {
+      const { count, error } = await admin
+        .from("site_orders")
+        .select("id", { count: "exact", head: true })
+        .eq("restaurant_id", restaurantId)
+        .eq("member_id", memberId)
+        .in("status", ["recue", "prete"])
+        .gt("pickup_at", sinceIso);
+      if (error) throw fail("commandes à venir", error);
+      return count ?? 0;
     },
     async liveOffers(restaurantId, now) {
       try {
@@ -78,8 +101,10 @@ export function supabaseOrdersDb(): OrdersDb {
         else offersKept = false;
         ({ data, error } = await admin.from("site_orders").insert(payload).select("id").single());
       }
+      // Jamais de repli sans les heures : une commande planifiée ne s'enregistre pas comme « dès que possible » (ADR 0109 §5).
       if (error) {
         if (isMissingSiteTable(error)) throw new SiteOrdersUnavailableError();
+        if ((error.message ?? "").includes(PLANNED_LIMIT_ERROR)) return { ok: false as const, conflict: false as const, limit: true as const };
         if (error.code === "23505") return { ok: false as const, conflict: true as const };
         throw fail("écriture", error);
       }
@@ -107,23 +132,12 @@ export function supabaseOrdersDb(): OrdersDb {
       return counts;
     },
     async listOrders(restaurantId, sinceIso) {
-      const cols = "id, number, first_name, phone, lines, total_cents, status, created_at, ready_at, picked_up_at, cancelled_at, cancel_reason";
-      const read = (select: string) =>
-        admin
-          .from("site_orders")
-          .select(select)
-          .eq("restaurant_id", restaurantId)
-          .or(`created_at.gte.${sinceIso},status.in.(recue,prete)`)
-          .order("created_at", { ascending: false })
-          .limit(200);
-      let { data, error } = await read(`${cols}, offer_ids`);
-      // Sans la colonne des offres (migration 20261127-1400), la liste se lit comme avant.
-      if (error && isMissingColumn(error) && /offer_ids/.test(error.message ?? "")) ({ data, error } = await read(cols));
-      if (error) {
-        if (isMissingSiteTable(error)) throw new SiteOrdersUnavailableError();
-        throw fail("liste", error);
+      const result = await consoleReads(admin, restaurantId, sinceIso);
+      if (result.error) {
+        if (isMissingSiteTable(result.error)) throw new SiteOrdersUnavailableError();
+        throw fail("liste", result.error);
       }
-      return (data ?? []) as unknown as OrderRow[];
+      return result.rows;
     },
     async transition(restaurantId, id, from: OrderStatus, patch) {
       const { data, error } = await admin.from("site_orders").update(patch).eq("id", id).eq("restaurant_id", restaurantId).eq("status", from).select("id");
