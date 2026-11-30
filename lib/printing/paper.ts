@@ -85,6 +85,12 @@ export function paperLines(ticket: Ticket, columns: number = COLUMNS_80MM): Pape
   add(ticket.title, { bold: true, align: "center" });
   add(ticket.firstName, { width: 2, height: 2, bold: true, align: "center" });
   add(ticket.meta, { align: "center" });
+  // ADR 0109 §6 — une commande planifiée : le jour et l'heure de retrait en grand, avant les plats.
+  if (ticket.scheduled) {
+    rule();
+    add(`RETRAIT ${ticket.scheduled.day}`, { height: 2, bold: true, align: "center" });
+    add(ticket.scheduled.time, { width: 2, height: 2, bold: true, align: "center" });
+  }
   rule();
   ticket.lines.forEach((l, i) => {
     if (i > 0) out.push({ text: "", width: 1, height: 1, bold: false, align: "left" });

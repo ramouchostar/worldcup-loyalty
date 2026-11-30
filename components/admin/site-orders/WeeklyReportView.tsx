@@ -64,12 +64,25 @@ export function WeeklyReportView({ restaurantId }: { restaurantId: string }) {
     { label: "Annulées", value: String(report.cancelled) },
     { label: "Total des commandes retirées", value: euro(report.pickedUpCents) },
     { label: "Nouveaux membres venus par l'espace", value: report.newMembers === null ? "—" : String(report.newMembers), why: report.newMembers === null ? "Pas encore mesuré" : undefined },
-    { label: "Délai moyen entre reçue et prête", value: report.avgReadyMinutes === null ? "—" : `${report.avgReadyMinutes} min`, why: report.avgReadyMinutes === null ? "Aucune commande marquée « prête »" : undefined },
+    {
+      label: report.onTime ? "Délai moyen entre reçue et prête, « dès que possible »" : "Délai moyen entre reçue et prête",
+      value: report.avgReadyMinutes === null ? "—" : `${report.avgReadyMinutes} min`,
+      why: report.avgReadyMinutes === null ? "Aucune commande marquée « prête »" : undefined,
+    },
+    // ADR 0109 §6 — la part des commandes à l'avance prêtes à l'heure demandée.
+    ...(report.onTime ? [{
+      label: "Commandes à l'avance prêtes à l'heure",
+      value: report.onTime.due === 0 ? "—" : `${report.onTime.ready} sur ${report.onTime.due}`,
+      why: report.onTime.due === 0 ? "Aucune heure de retrait passée" : undefined,
+    }] : []),
   ];
 
   return (
     <div className="max-w-[900px] space-y-6">
-      <p className="text-[15px] text-ink-muted">Du {dayLabel(report.fromDay, false)} au {dayLabel(report.toDay, false)}, aujourd&apos;hui compris. Écrit par Nina.</p>
+      <p className="text-[15px] text-ink-muted">
+        Du {dayLabel(report.fromDay, false)} au {dayLabel(report.toDay, false)}, aujourd&apos;hui compris. Écrit par Nina.
+        {report.onTime && " Une commande à l'avance compte le jour de son retrait."}
+      </p>
 
       <dl aria-label="Chiffres de la semaine" className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {tiles.map((t) => (
