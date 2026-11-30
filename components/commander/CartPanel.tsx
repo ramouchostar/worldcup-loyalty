@@ -19,17 +19,20 @@ type Props = {
   onClose: () => void;
   /** Ce qu'on dit sous le total quand une offre est en cours (ADR 0110) : le total ne la compte pas. */
   offerNote?: ReactNode;
+  /** L'heure de retrait, en tête du panier quand les commandes à l'avance sont proposées (ADR 0109). */
+  when?: ReactNode;
   children: ReactNode;
 };
 
 const details = (l: CartLine): string =>
   l.details.map((d) => (d.kind === "sans" ? `sans ${d.name.toLocaleLowerCase("fr-BE")}` : d.kind === "extra" ? `+ ${d.name}${d.qty > 1 ? ` ×${d.qty}` : ""}` : d.name)).join(", ");
 
-export function CartPanel({ variant, restaurantName, cart, restoredNote, onSetQty, onRemove, canEdit, onEdit, onClose, offerNote, children }: Props) {
+export function CartPanel({ variant, restaurantName, cart, restoredNote, onSetQty, onRemove, canEdit, onEdit, onClose, offerNote, when, children }: Props) {
   const side = variant === "aside";
   const body = (
     <>
       {restoredNote && <p role="status" className="rounded-lg border border-paper-border bg-paper-subtle px-3 py-2 text-[15px] text-ink">{restoredNote}</p>}
+      {cart.length > 0 && when}
       {cart.length === 0 ? (
         <p className="text-[15px] text-ink-muted">Ton panier est vide.{side ? " Choisis un plat dans la carte." : ""}</p>
       ) : (
