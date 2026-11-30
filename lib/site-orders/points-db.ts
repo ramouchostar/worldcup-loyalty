@@ -3,26 +3,32 @@
 // ticket refusé ou retardé parce que la base des commandes du site ne répond pas.
 
 import { createAdminClient } from "../supabase";
-import { SITE_ORDER_LIVE_STATUSES, recentSiteOrderSince } from "./points";
+import { SITE_ORDER_LIVE_STATUSES, isSameMeal, recentSiteOrderSince, type SiteOrderTimes } from "./points";
 
 /**
- * Ce compte a-t-il, dans ce restaurant, une commande du site (reçue, prête ou retirée) passée OU retirée dans les six dernières
- * heures ? Alors le ticket qu'il envoie est probablement le même repas : il va en revue au lieu d'être validé tout seul
- * (le restaurateur voit « Commande du site récente »). Le sens inverse (commande retirée après un ticket) est gardé par la base.
+ * Ce compte a-t-il, dans ce restaurant, une commande du site (reçue, prête ou retirée) qui tient au même repas (`isSameMeal` :
+ * six heures autour de l'envoi ou de la remise ; autour du RETRAIT pour une commande planifiée) ? Alors le ticket qu'il envoie
+ * va en revue au lieu d'être validé tout seul (le restaurateur voit « Commande du site récente »). Le sens inverse (commande
+ * retirée après un ticket) est gardé par la base. Sans les heures de retrait (migration 20261130-1500), la règle d'avant.
  */
 export async function hasRecentSiteOrder(userId: string, restaurantId: string, now: Date = new Date()): Promise<boolean> {
   try {
     const since = recentSiteOrderSince(now);
-    const { data, error } = await createAdminClient()
-      .from("site_orders")
-      .select("id")
-      .eq("member_id", userId)
-      .eq("restaurant_id", restaurantId)
-      .in("status", [...SITE_ORDER_LIVE_STATUSES])
-      .or(`created_at.gte.${since},picked_up_at.gte.${since}`)
-      .limit(1);
+    const read = (columns: string, filter: string) =>
+      createAdminClient()
+        .from("site_orders")
+        .select(columns)
+        .eq("member_id", userId)
+        .eq("restaurant_id", restaurantId)
+        .in("status", [...SITE_ORDER_LIVE_STATUSES])
+        .or(filter)
+        .order("created_at", { ascending: false })
+        .limit(50);
+    const base = `created_at.gte.${since},picked_up_at.gte.${since}`;
+    let { data, error } = await read("created_at, picked_up_at, pickup_at", `${base},pickup_at.gte.${since}`);
+    if (error && /pickup_at/.test(error.message ?? "")) ({ data, error } = await read("created_at, picked_up_at", base));
     if (error) return false;
-    return (data ?? []).length > 0;
+    return ((data ?? []) as unknown as SiteOrderTimes[]).some((o) => isSameMeal(o, now));
   } catch {
     return false;
   }

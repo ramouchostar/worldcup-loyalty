@@ -50,7 +50,8 @@ export function distinctZones(zones: Iterable<string | null>): string[] {
 
 /** Une ligne de commande. `cents` = prix de la ligne, suppléments et quantité compris. */
 export type TicketLine = { name: string; qty: number; zone: string | null; cents: number; details: SelectionLine[] };
-export type TicketOrder = { number: string; firstName: string; pickup: string; lines: TicketLine[] };
+/** `scheduled` : le jour et l'heure de retrait d'une commande planifiée (ADR 0109 §6), écrits en grand sur chaque ticket. */
+export type TicketOrder = { number: string; firstName: string; pickup: string; lines: TicketLine[]; scheduled?: { day: string; time: string } };
 export type TicketOptions = { split: boolean; cashier: boolean };
 
 export type TicketText = {
@@ -69,6 +70,8 @@ export type Ticket = {
   /** Écrit en très grand. */
   firstName: string;
   meta: string;
+  /** Retrait d'une commande planifiée, en grand ; `null` = dès que possible. */
+  scheduled: { day: string; time: string } | null;
   lines: TicketText[];
   /** `null` = pas de prix sur ce ticket (tickets de coin). */
   totalCents: number | null;
@@ -130,8 +133,10 @@ export function buildTickets(order: TicketOrder, opts: TicketOptions): Ticket[] 
   const number = order.number.replace(/[<>\u0000-\u001f]/g, "").trim() || "—";
   const pickup = order.pickup.replace(/[<>\u0000-\u001f]/g, "").trim();
   const meta = `N° ${number}${pickup ? ` · retrait ${pickup}` : ""}`;
+  const clean = (s: string) => s.replace(/[<>\u0000-\u001f]/g, "").trim();
+  const scheduled = order.scheduled ? { day: caps(clean(order.scheduled.day)), time: clean(order.scheduled.time) } : null;
   const make = (title: string, zone: string | null, lines: TicketLine[], withPrice: boolean): Ticket => ({
-    title, zone, firstName, meta, lines: lines.map(textOf), totalCents: withPrice ? sum(lines) : null,
+    title, zone, firstName, meta, scheduled, lines: lines.map(textOf), totalCents: withPrice ? sum(lines) : null,
   });
 
   if (order.lines.length === 0) return [];

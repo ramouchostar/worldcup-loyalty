@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/ui";
 import { SiteOrdersBoard } from "@/components/admin/site-orders/SiteOrdersBoard";
 import { NinaAlerts } from "@/components/admin/site-orders/NinaAlerts";
+import { HolidayQuestion } from "@/components/admin/site-orders/HolidayQuestion";
 import { WhatsAppSetting } from "@/components/admin/site-orders/WhatsAppSetting";
 import { canManageEstablishment, getAdminAccess } from "@/lib/admin-guard";
 import { createServerSupabaseClient } from "@/lib/supabase";
@@ -19,6 +20,8 @@ export default async function SiteOrdersPage({ params }: { params: Promise<{ res
     <div className="space-y-5">
       <PageHeader title="Commandes du site" subtitle="Nina reçoit ici les commandes de ton site : tu prépares, tu dis « prête », ils viennent payer et retirer au comptoir." />
       <NinaAlerts restaurantId={restaurantId} />
+      {/* ADR 0109 §3 — un jour férié proche : « ouvres-tu ? ». Répondre est réservé au gérant et au manager. */}
+      {manages && <HolidayQuestion restaurantId={restaurantId} />}
       <div className="flex flex-wrap gap-2">
         <Link href={`/admin/${restaurantId}/commandes-du-site/rapport`} className={action}>Voir le rapport de la semaine</Link>
         {/* ADR 0110 — ouverte à tout siège : la personne au comptoir doit pouvoir arrêter une offre. */}
@@ -26,7 +29,7 @@ export default async function SiteOrdersPage({ params }: { params: Promise<{ res
         {manages && <Link href={`/admin/${restaurantId}/commandes-du-site/infos`} className={action}>Infos de ma page</Link>}
       </div>
       <WhatsAppSetting restaurantId={restaurantId} />
-      <SiteOrdersBoard restaurantId={restaurantId} />
+      <SiteOrdersBoard restaurantId={restaurantId} manages={manages} />
     </div>
   );
 }

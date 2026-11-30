@@ -22,8 +22,14 @@ export function purgeDays(raw: string | undefined = process.env.SITE_ORDER_PURGE
   return { days: Math.min(PURGE_DAYS_MAX, Math.max(PURGE_DAYS_MIN, n)), fromEnv: true, invalid: false };
 }
 
-/** Les commandes créées avant cet instant n'ont plus droit à leur prénom ni à leur téléphone. */
+/** Avant cet instant (heure de retrait, ou d'envoi pour « dès que possible »), une commande n'a plus droit à son prénom ni à son téléphone. */
 export const purgeCutoff = (now: Date, days: number): string => new Date(now.getTime() - days * 24 * 3600 * 1000).toISOString();
+
+/**
+ * ADR 0109 §6 — la durée de conservation court depuis le RETRAIT : une commande planifiée garde le téléphone jusqu'à N jours
+ * après l'heure demandée, « dès que possible » jusqu'à N jours après l'envoi. Le filtre que la base applique.
+ */
+export const purgeDueFilter = (cutoffIso: string): string => `and(pickup_at.is.null,created_at.lt.${cutoffIso}),pickup_at.lt.${cutoffIso}`;
 
 export interface PurgeDb {
   /** Combien de commandes d'avant `cutoff` portent encore un prénom ou un téléphone. `null` = les tables n'existent pas encore. */

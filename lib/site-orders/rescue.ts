@@ -10,7 +10,7 @@
 /** Les motifs de refus du serveur qui ouvrent le secours. Les autres (forme, prénom, choix, limite…) ne l'ouvrent pas. */
 const RESCUE_CODES: ReadonlySet<string> = new Set(["indisponible", "imprimante_hors_ligne"]);
 /** Les motifs qui n'ouvrent jamais le secours, quel que soit le statut HTTP. */
-const NEVER_RESCUE: ReadonlySet<string> = new Set(["ferme", "horaires_inconnus"]);
+const NEVER_RESCUE: ReadonlySet<string> = new Set(["ferme", "horaires_inconnus", "heure_indisponible", "planification_fermee", "planifiees_max"]);
 
 /**
  * Le secours WhatsApp doit-il s'afficher ? `status` = 0 quand le navigateur n'a eu aucune réponse (pas de réseau, serveur

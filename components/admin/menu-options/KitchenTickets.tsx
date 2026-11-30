@@ -23,6 +23,12 @@ export function TicketView({ t }: { t: Ticket }) {
       <div className="text-[13px] font-semibold tracking-wide">{t.title}</div>
       <div className="mt-1 break-words text-[32px] font-semibold leading-tight">{t.firstName}</div>
       <div className="text-[13px] text-ink-muted">{t.meta}</div>
+      {t.scheduled && (
+        <div className="mt-2 border-t border-dashed border-paper-border pt-2">
+          <div className="break-words text-[15px] font-semibold">RETRAIT {t.scheduled.day}</div>
+          <div className="text-[32px] font-semibold leading-tight tabular-nums">{t.scheduled.time}</div>
+        </div>
+      )}
       <div className="mt-3 space-y-2 border-t border-dashed border-paper-border pt-3">
         {t.lines.map((l, i) => (
           <div key={i}>

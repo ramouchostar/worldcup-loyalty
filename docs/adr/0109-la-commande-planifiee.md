@@ -1,6 +1,6 @@
 # ADR 0109 — La commande planifiée : choisir son heure de retrait, même quand le restaurant est fermé
 
-**Statut** : Accepté (2026-11-26) par le porteur (Omar) : maquette et choix conseillés validés (https://claude.ai/artifact/GJmwiP9NYQtaNdeQQhQ5cN) ; Mehdi pas encore consulté ; rien n'est construit. La validation ne tranche ni les points 5 à 8 de « Restent ouverts » ni le juridique. **Amende** : l'[ADR 0108](0108-l-espace-de-commande-du-restaurant-un-compte-des-points-nina.md) §2 (téléphone facultatif), §4 (fermé = pas de commande), §5 (fenêtre « même repas »), §6 (alertes, rapport) et §7 (numéro, purge) ; l'[ADR 0099](0099-le-site-de-commande-en-option.md) §2 (imprimante hors ligne), §7 (numéro, purge), §9 (aucune heure annoncée) et §10 (carillon) ; l'[ADR 0107](0107-les-tickets-de-cuisine-sortent-sur-l-imprimante-du-restaurant.md) §3, §8 et §10.
+**Statut** : Accepté (2026-11-26) par le porteur (Omar) : maquette et choix conseillés validés (https://claude.ai/artifact/GJmwiP9NYQtaNdeQQhQ5cN) ; Mehdi pas encore consulté. **Construit le 2026-11-30** (§1 à §6, hors impression ; voir §7), **jamais exécuté sur une base, une fiche, une messagerie ni un téléphone réels**. La validation ne tranche pas le point 8 de « Restent ouverts » ni le juridique ; les points 5 à 7 appliquent les défauts recommandés. **Amende** : l'[ADR 0108](0108-l-espace-de-commande-du-restaurant-un-compte-des-points-nina.md) §2 (téléphone facultatif), §4 (fermé = pas de commande), §5 (fenêtre « même repas »), §6 (alertes, rapport) et §7 (numéro, purge) ; l'[ADR 0099](0099-le-site-de-commande-en-option.md) §2 (imprimante hors ligne), §7 (numéro, purge), §9 (aucune heure annoncée) et §10 (carillon) ; l'[ADR 0107](0107-les-tickets-de-cuisine-sortent-sur-l-imprimante-du-restaurant.md) §3, §8 et §10.
 
 ## Contexte
 
@@ -70,6 +70,21 @@ Un compte, comme aujourd'hui. **Téléphone obligatoire** pour une heure choisie
 
 Sans correction des points, une commande passée deux jours à l'avance serait mise à 0 point par n'importe quel ticket validé entre-temps, pour un autre repas.
 
+### 7. Construit le 2026-11-30 : ce que la décision ne disait pas
+
+- **Activation** : migration `20261130-1500-site-order-planning` (à appliquer à la main). Elle ajoute les réglages **en dernier** : leur présence dit au code que les colonnes, la limite et le crédit des points sont en place. Sans elle, aucune heure n'est proposée ni acceptée (409 `planification_fermee`), et la console, le rapport, la purge et le drapeau des tickets se comportent comme avant.
+- **Une colonne de plus** que le §5 : `site_orders.sent_closed` (envoyée restaurant fermé), pour la Trace.
+- **Les créneaux** (`lib/site-orders/planning.ts`, la même fonction à la page, au serveur et au retour de connexion) sortent de la **même lecture** que « ouvert ou fermé » : le serveur donne à la page les ouvertures des trois jours, la page en tire les heures au fil du temps. **Aucun appel Places de plus à la visite ni à l'envoi.** S'ajoutent : un envoi avec une heure un jour que le restaurant a fermé (horaires de Google), et la question des jours fériés (une lecture par ouverture de la console, les jours qui précèdent un jour sans réponse).
+- **Ce que la règle sait des jours suivants** : avec Google, les horaires « courants » de la fiche couvrent sept jours, exceptions comprises (on demande aussi `currentOpeningHours.specialDays`) ; s'ils manquent, les horaires ordinaires servent, **sans** les exceptions. « Les miens » et le repli ne connaissent que la semaine saisie et les fermetures.
+- **Jours fériés** : la règle vise les **heures choisies**. « Dès que possible » suit les horaires en cours, comme avant. Confirment : la réponse du gérant, ou une date que la fiche annonce « exceptionnelle » quand la fiche est la source (ses périodes décident alors). La question est posée à partir de six jours avant (la fenêtre de la fiche) ; sa phrase dit « aucune commande **à l'avance** ».
+- **Une heure** est jugée à l'instant près, sans tolérance : choisie à la limite puis envoyée après une longue connexion, elle est refusée (`heure_indisponible`) et la page en propose d'autres. La date et le numéro suivent le jour **du calendrier** à Bruxelles (00 h 30 compte pour le lendemain).
+- **Deux planifiées en cours au plus** : reçues ou prêtes dont le retrait date de moins de 24 heures ou est à venir ; gardé aussi par un déclencheur en base.
+- **Jour devenu fermé** : vu pour une fermeture saisie et pour les horaires saisis par le restaurant. **Un changement fait sur la fiche Google après la commande n'est pas vu** (la console se relit toutes les trente secondes : on n'y appelle pas Google).
+- **Carillon** : une planifiée déjà lancée à l'ouverture de la page sonne (même après un « J'ai vu » d'avant le rechargement), jusqu'à deux heures après son heure.
+- **E-mail** : au propriétaire de l'établissement (`site_order_planned`), **sans prénom ni téléphone** du client (une boîte e-mail ne se purge pas). Un échec se compte (`email_planifiee_echec`, `email_planifiee_sans_adresse`) et ne change rien à la commande.
+- **Réglages** : écran « Commandes à l'avance » (`/admin/<id>/commandes-du-site/avance`), gérant et manager, les droits de « Infos de ma page » : couper, temps de préparation (5 à 180 minutes, 20 par défaut), jours fériés, fermer un jour. Alertes et cartes visibles de tout siège ; la question des jours fériés réservée au gérant et au manager.
+- **Pas encore** : l'impression et le bandeau d'imprimante du §6, une limite par créneau, l'annulation par le client.
+
 ## Conséquences
 
 - La planification **ne s'ouvre qu'avec** tout le §6 déjà branché (hors impression) : une commande planifiée avec les règles actuelles donne de fausses alertes, un rapport faux et des points perdus.
@@ -95,7 +110,7 @@ Sans correction des points, une commande passée deux jours à l'avance serait m
 - Annulées par le restaurant, par raison (horaires faux).
 - Refus `heure_indisponible`, `horaires_inconnus`, `ferme`.
 
-Les seuils sont des défauts à recalibrer. Les requêtes partent avec le code.
+Les seuils sont des défauts à recalibrer. Les requêtes partent avec le code : `docs/mesures/suivi-commande-planifiee.sql`, et les requêtes 11, 12 et 17 de `suivi-options-menu.sql`.
 
 ## Alternatives rejetées
 
@@ -112,7 +127,7 @@ Les seuils sont des défauts à recalibrer. Les requêtes partent avec le code.
 2. ~~Téléphone et absents.~~ **Tranché le 2026-11-26** : téléphone obligatoire pour une heure choisie, deux commandes planifiées en cours au plus.
 3. ~~Jours fériés.~~ **Tranché le 2026-11-26** : fermés tant que le gérant (ou les horaires exceptionnels de la fiche) ne confirme pas l'ouverture.
 4. ~~Prévenir le restaurant.~~ **Tranché le 2026-11-26** : e-mail à chaque commande planifiée, puis carillon au lancement. Reste vrai : personne n'est prévenu si l'e-mail n'est pas lu et la console fermée.
-5. **Créneaux.** Recommandé : délai de préparation de 20 minutes par défaut, quarts d'heure, dernier retrait 15 minutes avant la fermeture ; à demander à chaque pilote.
-6. **Trop de commandes au même créneau.** Recommandé : pas de limite au départ, mesurer.
-7. **Annulation par le client.** Recommandé : par téléphone au début, bouton plus tard.
+5. **Créneaux.** Recommandé : délai de préparation de 20 minutes par défaut, quarts d'heure, dernier retrait 15 minutes avant la fermeture ; à demander à chaque pilote. **Construit ainsi le 2026-11-30**, délai réglable par le restaurant.
+6. **Trop de commandes au même créneau.** Recommandé : pas de limite au départ, mesurer. **Construit ainsi le 2026-11-30.**
+7. **Annulation par le client.** Recommandé : par téléphone au début, bouton plus tard. **Construit ainsi le 2026-11-30.**
 8. **Caisse certifiée et conditions** : une commande prise à l'avance change-t-elle la réponse ? À poser au comptable et au juriste avec les questions des ADR 0099 et 0108.

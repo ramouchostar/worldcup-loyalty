@@ -32,6 +32,7 @@ import { missionReminderEmail, type MissionReminderInput } from "./email-templat
 import { missionUpdateEmail, type MissionUpdateInput } from "./email-templates/mission-update";
 import type { Metier } from "./mission-money";
 import { proArticleAutoEmail, type ArticleAutoMail } from "./email-templates/pro-article-auto";
+import { proPlannedOrderEmail, type ProPlannedOrderMail } from "./email-templates/pro-planned-order";
 
 // Emailing — chantier "landing pages / emailing / ads" (2026-07-28), volet
 // 2/3. Fournisseur : Resend. Même philosophie que sendPush()/sendWhatsApp()
@@ -526,6 +527,17 @@ export async function sendReferralSuccessEmail(
   );
   if (sent) await logEmailSent("member", userId, "referral_success", restaurantId);
   return sent;
+}
+
+// ADR 0109 §6 — l'avis au restaurant à l'envoi d'une commande planifiée. `false` = pas parti (le journal dit pourquoi).
+export async function sendPlannedOrderEmail(to: string, mail: ProPlannedOrderMail): Promise<boolean> {
+  const logoUrl = mail.logoUrl ?? (await getRestaurantLogoUrl(mail.restaurantId));
+  return dispatch(to, proPlannedOrderEmail({ ...mail, logoUrl }), {
+    key: "site_order_planned",
+    audience: "restaurant",
+    restaurantId: mail.restaurantId,
+    restaurantName: mail.restaurantName,
+  });
 }
 
 // ADR 0112 — le préavis d'un article automatique. `sendId` : la ligne du journal que la publication relira (rien ne

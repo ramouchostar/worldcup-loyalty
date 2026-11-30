@@ -21,6 +21,8 @@ export type Labels = {
   /** Devant chaque offre vue sur la page (ADR 0110). */
   offer: string;
   offerNote: string;
+  /** Devant le jour et l'heure demandés (ADR 0109). */
+  pickup: string;
 };
 
 export const LABELS_FR: Labels = {
@@ -32,6 +34,7 @@ export const LABELS_FR: Labels = {
   doNotRedo: "Cette commande n'a pas été enregistrée sur le site : elle ne sort pas sur l'imprimante.",
   offer: "Offre vue sur le site",
   offerNote: "Le total ne compte pas l'offre : elle se fait au comptoir.",
+  pickup: "Retrait demandé",
 };
 
 /** Au-delà, un lien `wa.me` risque d'être coupé par le navigateur : on propose de copier le message à la place. */
@@ -40,9 +43,10 @@ export const MAX_LINK_CHARS = 4000;
 const toTicketLine = (l: Cart[number]): TicketLine => ({ name: l.name, qty: l.qty, zone: null, cents: l.unitCents * l.qty, details: l.details });
 
 /** Le message, ligne par ligne, tel que le restaurateur le lira dans WhatsApp. Le nom du plat reste celui de sa carte, jamais traduit.
- *  `offers` : les titres des offres que la page montrait au client à ce moment-là. */
-export function buildWhatsAppText(cart: Cart, firstName: string, labels: Labels = LABELS_FR, offers: readonly string[] = []): string {
-  const out: string[] = [labels.title, `${labels.name} : ${cleanFirstName(firstName)}`, ""];
+ *  `offers` : les titres des offres que la page montrait au client à ce moment-là. `pickup` : le jour et l'heure demandés,
+ *  écrits en entier (« mardi 1er décembre à 12:30 ») : le message peut n'être lu qu'à l'ouverture. */
+export function buildWhatsAppText(cart: Cart, firstName: string, labels: Labels = LABELS_FR, offers: readonly string[] = [], pickup: string | null = null): string {
+  const out: string[] = [labels.title, `${labels.name} : ${cleanFirstName(firstName)}`, ...(pickup ? [`${labels.pickup} : ${pickup}`] : []), ""];
   for (const l of cart) {
     const t = textOf(toTicketLine(l));
     out.push(`${t.qty} × ${l.name.trim()}`);

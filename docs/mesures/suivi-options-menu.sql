@@ -120,24 +120,28 @@ GROUP BY 1, 2
 ORDER BY refus DESC;
 
 -- 11. Commandes du site : combien, et en combien de minutes une commande est-elle « prête » ? Table site_orders.
+-- Après la migration 20261130-1500 (ADR 0109), le délai ne porte que sur « dès que possible » (une commande à l'avance attend
+-- exprès) et « jamais clôturées » se compte depuis le retrait. Avant elle : remplacer `pickup_at` par `NULL::timestamptz`.
 SELECT
   restaurant_id,
   COUNT(*)                                                                     AS commandes,
   COUNT(*) FILTER (WHERE status = 'annulee')                                   AS annulees,
   ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'annulee') / NULLIF(COUNT(*), 0)) AS pct_annulees,
-  ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (ready_at - created_at)) / 60)::numeric, 1) AS minutes_mediane_avant_prete,
-  COUNT(*) FILTER (WHERE status IN ('recue', 'prete') AND created_at < NOW() - INTERVAL '6 hours') AS jamais_cloturees
+  ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (ready_at - created_at)) / 60) FILTER (WHERE pickup_at IS NULL)::numeric, 1) AS minutes_mediane_avant_prete,
+  COUNT(*) FILTER (WHERE status IN ('recue', 'prete') AND COALESCE(pickup_at, created_at) < NOW() - INTERVAL '6 hours') AS jamais_cloturees,
+  COUNT(*) FILTER (WHERE pickup_at IS NOT NULL)                                AS dont_a_l_avance
 FROM site_orders
 GROUP BY 1
 ORDER BY commandes DESC;
 
 -- 12. Purge des commandes du site (ADR 0099 §7) : des commandes d'avant la durée de conservation portent-elles encore un prénom
 -- ou un téléphone ? DOIT rester à 0 (le cron nocturne les efface). Remplacer 30 par SITE_ORDER_PURGE_DAYS s'il est réglé.
+-- La durée court depuis le retrait (ADR 0109 §6). Avant la migration 20261130-1500 : `created_at` seul.
 SELECT
   COUNT(*)                                                                     AS commandes_qui_portent_encore_des_donnees,
-  MIN(created_at)::date                                                        AS la_plus_ancienne
+  MIN(COALESCE(pickup_at, created_at))::date                                   AS la_plus_ancienne
 FROM site_orders
-WHERE created_at < NOW() - INTERVAL '30 days'
+WHERE COALESCE(pickup_at, created_at) < NOW() - INTERVAL '30 days'
   AND (phone IS NOT NULL OR first_name <> '—');
 
 -- 13. Import du menu par PDF ou par lien (ADR 0100 §11) : lequel est utilisé, et rend-il de quoi ranger les plats ?
@@ -244,20 +248,32 @@ ORDER BY 2 DESC;
 -- 17. Le rapport de la semaine (ADR 0108 §6) : les mêmes chiffres, recalculés dans la base, à COMPARER à l'écran
 -- « Rapport de la semaine » (sept jours belges, aujourd'hui compris). Un écart = l'écran ment, ou la requête : à chercher.
 -- Le total est en euros : requête pour l'équipe, jamais montrée à un client (ADR 0007).
+-- ADR 0109 §6 (après la migration 20261130-1500) : une commande compte le jour de son RETRAIT, le délai ne porte que sur « dès
+-- que possible », les nouveaux membres restent comptés à l'envoi.
 WITH debut AS (
-  SELECT ((now() AT TIME ZONE 'Europe/Brussels')::date - 6)::timestamp AT TIME ZONE 'Europe/Brussels' AS depuis
+  SELECT ((now() AT TIME ZONE 'Europe/Brussels')::date - 6)::timestamp AT TIME ZONE 'Europe/Brussels' AS depuis,
+         ((now() AT TIME ZONE 'Europe/Brussels')::date + 1)::timestamp AT TIME ZONE 'Europe/Brussels' AS demain
+), c AS (
+  SELECT so.*,
+         (CASE WHEN so.pickup_at IS NULL THEN so.created_at >= debut.depuis
+               ELSE so.pickup_at >= debut.depuis AND so.pickup_at < debut.demain END)  AS dans_le_rapport,
+         (so.created_at >= debut.depuis)                                               AS envoyee_dans_la_fenetre,
+         m.joined_at
+  FROM site_orders so
+  CROSS JOIN debut
+  LEFT JOIN memberships m ON m.user_id = so.member_id AND m.restaurant_id = so.restaurant_id
+  WHERE so.created_at >= debut.depuis OR so.pickup_at >= debut.depuis
 )
 SELECT
-  so.restaurant_id,
-  COUNT(*)                                                            AS recues,
-  COUNT(*) FILTER (WHERE so.status = 'retiree')                       AS retirees,
-  COUNT(*) FILTER (WHERE so.status = 'annulee')                       AS annulees,
-  ROUND(COALESCE(SUM(so.total_cents) FILTER (WHERE so.status = 'retiree'), 0) / 100.0, 2) AS total_retirees_eur,
-  ROUND(AVG(ROUND(EXTRACT(EPOCH FROM (so.ready_at - so.created_at)) / 60)) FILTER (WHERE so.ready_at >= so.created_at)) AS delai_moyen_min,
-  COUNT(DISTINCT so.member_id) FILTER (WHERE m.joined_at BETWEEN so.created_at AND so.created_at + INTERVAL '5 minutes') AS nouveaux_membres
-FROM site_orders so
-CROSS JOIN debut
-LEFT JOIN memberships m ON m.user_id = so.member_id AND m.restaurant_id = so.restaurant_id
-WHERE so.created_at >= debut.depuis
+  restaurant_id,
+  COUNT(*) FILTER (WHERE dans_le_rapport)                                      AS recues,
+  COUNT(*) FILTER (WHERE dans_le_rapport AND status = 'retiree')               AS retirees,
+  COUNT(*) FILTER (WHERE dans_le_rapport AND status = 'annulee')               AS annulees,
+  ROUND(COALESCE(SUM(total_cents) FILTER (WHERE dans_le_rapport AND status = 'retiree'), 0) / 100.0, 2) AS total_retirees_eur,
+  ROUND(AVG(ROUND(EXTRACT(EPOCH FROM (ready_at - created_at)) / 60)) FILTER (WHERE dans_le_rapport AND pickup_at IS NULL AND ready_at >= created_at)) AS delai_moyen_min,
+  COUNT(DISTINCT member_id) FILTER (WHERE envoyee_dans_la_fenetre AND joined_at BETWEEN created_at AND created_at + INTERVAL '5 minutes') AS nouveaux_membres,
+  COUNT(*) FILTER (WHERE dans_le_rapport AND pickup_at <= NOW() AND status <> 'annulee')                          AS a_l_avance_dues,
+  COUNT(*) FILTER (WHERE dans_le_rapport AND pickup_at <= NOW() AND status <> 'annulee' AND ready_at <= pickup_at) AS dont_pretes_a_l_heure
+FROM c
 GROUP BY 1
 ORDER BY 2 DESC;

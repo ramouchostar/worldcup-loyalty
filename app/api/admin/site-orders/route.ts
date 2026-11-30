@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { supabaseOrdersDb } from "@/lib/site-orders/db";
 import { siteOrdersAvailable } from "@/lib/site-orders/access";
+import { PLANNING_NOT_READY } from "@/lib/site-orders/planning";
+import { readPlanning } from "@/lib/site-orders/planning-db";
 import { SiteOrdersUnavailableError, changeStatus, listRecentOrders, type OrderView } from "@/lib/site-orders/service";
 import { withOffers, type ConsoleOrder } from "@/lib/site-offers/console";
 import { readOfferAnswers, supabaseOffersDb } from "@/lib/site-offers/db";
@@ -9,8 +11,9 @@ import { readOfferAnswers, supabaseOffersDb } from "@/lib/site-offers/db";
 // ADR 0099 §2 — les commandes du site vues par le restaurateur (console seulement : prénom, téléphone, euros).
 // Fermées comme la commande elle-même : sans SITE_ORDER_RESTAURANTS qui liste l'établissement ET un forfait Pro actif, 404.
 //
-// GET   /api/admin/site-orders?restaurantId=…  → { orders: ConsoleOrder[] }  (dernières 24 h + toutes les commandes encore
-//        ouvertes, avec les offres affichées à la commande, ADR 0110 §5)
+// GET   /api/admin/site-orders?restaurantId=…  → { orders: ConsoleOrder[], planning: { ready, off } }  (dernières 24 h + toutes
+//        les commandes encore ouvertes, avec les offres affichées à la commande, ADR 0110 §5, et les heures des commandes à
+//        l'avance, ADR 0109)
 // PATCH /api/admin/site-orders  { restaurantId, id, status: "prete" | "retiree" | "annulee", reason? }
 
 const NOT_FOUND = () => NextResponse.json({ error: "Introuvable." }, { status: 404 });
@@ -38,7 +41,15 @@ export async function GET(req: NextRequest) {
   if (!guard.ok) return guard.response;
   if (!(await siteOrdersAvailable(restaurantId))) return NOT_FOUND();
   try {
-    return NextResponse.json({ orders: await attachOffers(restaurantId, await listRecentOrders(supabaseOrdersDb(), restaurantId)) });
+    const [orders, planning] = await Promise.all([
+      listRecentOrders(supabaseOrdersDb(), restaurantId),
+      // Illisibles, les réglages ne cachent aucune commande : celles qui portent une heure la montrent quand même.
+      readPlanning(restaurantId).catch((e) => {
+        console.error("[site-orders] commandes à l'avance non lues :", e instanceof Error ? e.message : e);
+        return PLANNING_NOT_READY;
+      }),
+    ]);
+    return NextResponse.json({ orders: await attachOffers(restaurantId, orders), planning: { ready: planning.ready, off: planning.off } });
   } catch (e) {
     if (e instanceof SiteOrdersUnavailableError) return NextResponse.json({ error: e.message }, { status: 503 });
     console.error("[site-orders] liste :", e);

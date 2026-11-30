@@ -6,6 +6,8 @@ import { APP_ENTRY_REASON, ficheView, viewReason, type FicheRead } from "@/lib/s
 import { readFiche } from "@/lib/site-orders/fiche-db";
 import { usesOwnHours } from "@/lib/site-orders/hours-source";
 import { readPageSettings } from "@/lib/site-orders/page-settings-db";
+import { PLANNING_NOT_READY } from "@/lib/site-orders/planning";
+import { readPlanning } from "@/lib/site-orders/planning-db";
 
 // ADR 0108 §4, ADR 0109 §3 — ce que l'accueil de l'espace dit du restaurant : ouvert ou fermé (avec l'heure, d'après la
 // source choisie : `lib/site-orders/hours-source.ts`), note et nombre d'avis de la fiche Google. À part du menu pour que la
@@ -14,6 +16,9 @@ import { readPageSettings } from "@/lib/site-orders/page-settings-db";
 // AUCUN cache (conditions Google Maps Platform) : chaque réponse d'un établissement relié à une fiche coûte un appel « Place
 // Details Enterprise », pour la note même quand les horaires sont les siens. D'où la limite par adresse ; au-delà, la page
 // n'a pas de réponse et c'est le serveur qui juge à l'envoi.
+//
+// ADR 0109 — la réponse porte aussi de quoi calculer les créneaux d'aujourd'hui et des deux jours suivants, tirés de la
+// MÊME lecture : aucun appel de plus. Réglages des commandes à l'avance illisibles : aucune n'est proposée, et le journal le dit.
 //
 // GET /api/site-orders/fiche?restaurantId=…[&depuis=app]  → FicheView (lib/site-orders/fiche.ts)
 // Trace (ADR 0065) : un compteur par réponse dans `site_order_refusals` (`fiche_vue_…`, `entree_app`), sans donnée du client.
@@ -43,7 +48,11 @@ export async function GET(req: NextRequest) {
     } else {
       read = await readFiche(restaurantId);
     }
-    const view = ficheView(read, now, settings);
+    const planning = await readPlanning(restaurantId).catch((e) => {
+      console.error(`[site-orders-fiche] restaurant=${restaurantId} commandes à l'avance non lues :`, e instanceof Error ? e.message : e);
+      return PLANNING_NOT_READY;
+    });
+    const view = ficheView(read, now, settings, planning);
     const db = supabaseOrdersDb();
     await db.recordRefusal(restaurantId, viewReason(read, view));
     if (req.nextUrl.searchParams.get("depuis") === "app") await db.recordRefusal(restaurantId, APP_ENTRY_REASON);

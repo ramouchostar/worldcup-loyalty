@@ -208,6 +208,16 @@ function subtract(intervals: Interval[], closures: readonly Closure[]): Interval
   return pieces;
 }
 
+/** Une ouverture en instants (millisecondes). `-Infinity` ou `Infinity` : sans borne connue. */
+export type Span = { start: number; end: number; endKnown: boolean };
+
+/** Les ouvertures d'une source, fermetures retirées, en instants : la matière des créneaux de retrait (ADR 0109 §2). */
+export function openSpans(base: HoursBase, closures: readonly Closure[]): Span[] {
+  if (base.kind !== "periods") return [];
+  const instant = (wall: number) => (Number.isFinite(wall) ? Date.parse(momentOf(wall).at) : wall);
+  return subtract(base.intervals, closures).map((i) => ({ start: instant(i.start), end: instant(i.end), endKnown: i.endKnown }));
+}
+
 /** Ouvert, fermé ou inconnu à l'instant `now` : les fermetures du restaurant d'abord, puis la source. */
 export function evaluateHours(base: HoursBase, closures: readonly Closure[], now: Date = new Date()): Openness {
   const wall = brusselsWall(now);

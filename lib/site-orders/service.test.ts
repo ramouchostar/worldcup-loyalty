@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { OptionGroup } from "../menu-options/types";
 import type { Openness } from "./hours";
 import type { CatalogItem, OrderStatus } from "./order";
+import type { PlanOutcome } from "./planning";
 import { shouldOfferRescue } from "./rescue";
 import { SiteOrdersUnavailableError, changeStatus, listRecentOrders, placeSiteOrder, type NewOrderRow, type OrderOffer, type OrderRow, type OrdersDb } from "./service";
 
@@ -16,6 +17,20 @@ class MemOrdersDb implements OrdersDb {
   /** Ce que la fiche dit : ouvert, sauf si un test dit autre chose. `null` = notre base est en panne. */
   openness: Openness | null = { state: "ouvert", closes: null };
   async readOpenness() { if (this.openness === null) throw new Error("base en panne"); return this.openness; }
+  /** Les heures proposées (ADR 0109) ; non activées sauf si un test dit autre chose. `null` = notre base est en panne. */
+  outcome: PlanOutcome | null = { state: "non_activee" };
+  pickupReads = 0;
+  openPlanned = 0;
+  async readPickup() {
+    this.pickupReads++;
+    if (this.outcome === null) throw new Error("base en panne");
+    return { openness: this.openness ?? { state: "inconnu" as const }, outcome: this.outcome };
+  }
+  async countOpenPlanned() { return this.openPlanned; }
+  /** La base refuse une commande planifiée de plus (deux envois au même instant). */
+  limitHit = false;
+  /** Les lignes telles qu'elles ont été écrites. */
+  written: NewOrderRow[] = [];
   offers: OrderOffer[] | null = [];
   kept: string[][] = [];
   async liveOffers() { if (this.offers === null) throw new Error("offres illisibles"); return this.offers; }
@@ -27,6 +42,8 @@ class MemOrdersDb implements OrdersDb {
   async insert(row: NewOrderRow) {
     this.guard();
     if (this.conflictsLeft > 0) { this.conflictsLeft--; return { ok: false as const, conflict: true as const }; }
+    if (this.limitHit) return { ok: false as const, conflict: false as const, limit: true as const };
+    this.written.push(row);
     const id = `o${this.rows.length + 1}`;
     this.members.push(row.member_id);
     this.kept.push(row.offer_ids);
@@ -48,6 +65,118 @@ class MemOrdersDb implements OrdersDb {
 const cola: CatalogItem = { id: "cola", name: "Coca-Cola", price: 2.5, active: true, zone: "Comptoir" };
 const body = (extra: Record<string, unknown> = {}) => ({ firstName: "Amina", phone: "0470123456", lines: [{ articleId: "cola", qty: 2 }], ...extra });
 const NOW = new Date("2026-11-13T12:00:00Z");
+
+// ─── La commande planifiée (ADR 0109) ────────────────────────────────────────
+
+/** Ouvert tous les jours de 11 h à 22 h à Bruxelles du 13 au 15 novembre, préparation 20 minutes. */
+const proposed: PlanOutcome = {
+  state: "ouverte", fromGoogle: false,
+  plan: { prepMinutes: 20, windows: [13, 14, 15].map((d) => ({ opens: `2026-11-${d}T10:00:00.000Z`, closes: `2026-11-${d}T21:00:00.000Z` })) },
+};
+const planningDb = () => { const db = new MemOrdersDb([cola]); db.outcome = proposed; return db; };
+const TOMORROW = "2026-11-14T11:30:00.000Z";
+
+test("planifiée : heures gardées, lancement figé, numéro du jour de RETRAIT, trace « fermé à l'envoi »", async () => {
+  const db = planningDb();
+  db.openness = { state: "ferme", opens: null };
+  const out = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "compte-1");
+  assert.ok(out.ok);
+  if (out.ok) {
+    assert.deepEqual([out.pickup?.at, out.pickup?.kitchenAt, out.pickup?.closed, out.number], [TOMORROW, "2026-11-14T11:10:00.000Z", true, "0001"]);
+  }
+  const [row] = db.written;
+  assert.deepEqual([row.order_day, row.pickup_at, row.kitchen_at, row.sent_closed], ["2026-11-14", TOMORROW, "2026-11-14T11:10:00.000Z", true]);
+});
+
+test("planifiée : le numéro est unique parmi les commandes servies le même jour, quel que soit l'ordre d'arrivée", async () => {
+  const db = planningDb();
+  const numbers: string[] = [];
+  for (const pickupAt of [TOMORROW, undefined, "2026-11-13T17:00:00.000Z", "2026-11-14T18:00:00.000Z"]) {
+    const out = await placeSiteOrder(db, "r1", body(pickupAt ? { pickupAt } : {}), NOW, "compte-1");
+    assert.ok(out.ok);
+    if (out.ok) numbers.push(out.number);
+  }
+  assert.deepEqual(numbers, ["0001", "0001", "0002", "0002"]);
+  assert.deepEqual(db.written.map((r) => r.order_day), ["2026-11-14", "2026-11-13", "2026-11-13", "2026-11-14"]);
+});
+
+test("planifiée : une heure minuit passé prend le jour du calendrier à Bruxelles", async () => {
+  const db = planningDb();
+  db.outcome = { state: "ouverte", fromGoogle: false, plan: { prepMinutes: 20, windows: [{ opens: "2026-11-13T17:00:00.000Z", closes: "2026-11-14T01:00:00.000Z" }] } };
+  const out = await placeSiteOrder(db, "r1", body({ pickupAt: "2026-11-13T23:30:00.000Z" }), NOW, "compte-1"); // 00:30 le 14
+  assert.ok(out.ok);
+  assert.equal(db.written[0].order_day, "2026-11-14");
+});
+
+test("planifiée : le téléphone est obligatoire ; une heure illisible est refusée, jamais prise comme « dès que possible »", async () => {
+  const db = planningDb();
+  const noPhone = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW, phone: "" }), NOW, "c");
+  assert.deepEqual([noPhone.ok, !noPhone.ok && noPhone.code, !noPhone.ok && noPhone.status], [false, "telephone", 400]);
+  for (const pickupAt of ["demain midi", 1234, {}]) {
+    const bad = await placeSiteOrder(db, "r1", body({ pickupAt }), NOW, "c");
+    assert.deepEqual([bad.ok, !bad.ok && bad.code], [false, "forme"], JSON.stringify(pickupAt));
+  }
+  assert.equal(db.rows.length, 0);
+});
+
+test("planifiée refusée : heure plus proposée, restaurant sans créneau, horaires inconnus, pas ouverte — 409, rien d'écrit", async () => {
+  const cases: [PlanOutcome, string, string][] = [
+    [proposed, "2026-11-13T12:00:00.000Z", "heure_indisponible"], // dans moins de 20 minutes
+    [proposed, "2026-11-14T21:00:00.000Z", "heure_indisponible"], // à la fermeture
+    [proposed, "2026-11-14T11:37:00.000Z", "heure_indisponible"], // pas un quart d'heure
+    [proposed, "2026-11-20T11:30:00.000Z", "heure_indisponible"], // trop loin
+    [{ state: "aucun_creneau" }, TOMORROW, "ferme"],
+    [{ state: "horaires_inconnus" }, TOMORROW, "horaires_inconnus"],
+    [{ state: "coupee" }, TOMORROW, "planification_fermee"],
+    [{ state: "non_activee" }, TOMORROW, "planification_fermee"],
+  ];
+  for (const [outcome, pickupAt, code] of cases) {
+    const db = planningDb();
+    db.outcome = outcome;
+    const out = await placeSiteOrder(db, "r1", body({ pickupAt }), NOW, "c");
+    assert.ok(!out.ok, code);
+    if (!out.ok) {
+      assert.deepEqual([out.code, out.status], [code, 409]);
+      assert.equal(shouldOfferRescue(out.status, out.code), false, code);
+    }
+    assert.equal(db.rows.length, 0, code);
+  }
+});
+
+test("planifiée : deux commandes en cours au plus par compte, comptées par l'application et gardées par la base", async () => {
+  const db = planningDb();
+  db.openPlanned = 1;
+  assert.ok((await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "c")).ok);
+  db.openPlanned = 2;
+  const out = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "c");
+  assert.deepEqual([out.ok, !out.ok && out.code], [false, "planifiees_max"]);
+  // « Dès que possible » n'est pas limité.
+  assert.ok((await placeSiteOrder(db, "r1", body(), NOW, "c")).ok);
+  // Deux envois au même instant : la base refuse le second.
+  db.openPlanned = 0;
+  db.limitHit = true;
+  const race = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "c");
+  assert.deepEqual([race.ok, !race.ok && race.code, !race.ok && race.status], [false, "planifiees_max", 409]);
+});
+
+test("planifiée : les offres de l'envoi restent dues, même si elles finissent avant le retrait (ADR 0110 §5)", async () => {
+  const db = planningDb();
+  db.offers = [{ id: "offre-du-jour", title: "Boisson offerte", conditions: null }];
+  const out = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "c");
+  assert.ok(out.ok);
+  assert.deepEqual(db.kept, [["offre-du-jour"]]);
+});
+
+test("planifiée : une panne de notre côté ouvre le secours (500), l'immédiate ne lit jamais les créneaux", async () => {
+  const db = planningDb();
+  db.outcome = null;
+  const out = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "c");
+  assert.deepEqual([out.ok, !out.ok && out.status, !out.ok && out.code], [false, 500, "indisponible"]);
+  const reads = db.pickupReads;
+  assert.ok((await placeSiteOrder(db, "r1", body(), NOW, "c")).ok);
+  assert.equal(db.pickupReads, reads);
+  assert.deepEqual([db.written[0].pickup_at, db.written[0].kitchen_at, db.written[0].sent_closed], [undefined, undefined, undefined]);
+});
 
 test("placeSiteOrder : écrit la commande, numéro du jour, prix recalculé", async () => {
   const db = new MemOrdersDb([cola]);

@@ -7,6 +7,7 @@ import {
   brusselsDay, canTransition, checkRequest, formatNumber, isOrderStatus, priceOrder, readLines,
   type CatalogItem, type OrderLine, type OrderStatus, type RefusalCode,
 } from "./order";
+import { MAX_OPEN_PLANNED, OPEN_PLANNED_STALE_HOURS, findSlot, kitchenAt, slotDays, type PlanOutcome } from "./planning";
 
 export class SiteOrdersUnavailableError extends Error {
   constructor() {
@@ -25,6 +26,11 @@ export type NewOrderRow = {
   offer_ids: string[];
   /** Le compte qui a passé la commande (ADR 0108 §2). `null` seulement pour un test ou un appel interne : la route exige un compte. */
   member_id: string | null;
+  /** Commande planifiée seulement (ADR 0109 §5). Absents = dès que possible : la base pose alors le lancement à l'envoi. */
+  pickup_at?: string;
+  kitchen_at?: string;
+  /** Envoyée restaurant fermé (la trace de l'ADR 0109). */
+  sent_closed?: boolean;
 };
 
 export type OrderRow = {
@@ -32,11 +38,21 @@ export type OrderRow = {
   created_at: string; ready_at: string | null; picked_up_at: string | null; cancelled_at: string | null; cancel_reason: string | null;
   /** Absent tant que la migration 20261127-1400 n'est pas appliquée. */
   offer_ids?: string[] | null;
+  /** Absents tant que la migration 20261130-1500 n'est pas appliquée. */
+  pickup_at?: string | null;
+  kitchen_at?: string | null;
 };
 
 export interface OrdersDb {
   /** Le restaurant est-il ouvert maintenant selon sa fiche (ADR 0108 §4, ADR 0109 §3) ? Lève sur une panne de NOTRE côté. */
   readOpenness(restaurantId: string, now: Date): Promise<Openness>;
+  /**
+   * Ce qu'il faut pour juger une heure demandée (ADR 0109), d'UNE lecture : l'état maintenant et les heures proposées.
+   * Planification pas activée ou coupée : la fiche n'est pas lue. Lève sur une panne de NOTRE côté.
+   */
+  readPickup(restaurantId: string, now: Date): Promise<{ openness: Openness; outcome: PlanOutcome }>;
+  /** Les commandes planifiées encore en cours de ce compte dans ce restaurant, retrait après `sinceIso`. */
+  countOpenPlanned(restaurantId: string, memberId: string, sinceIso: string): Promise<number>;
   /** Les offres valables maintenant. Une panne rend une liste VIDE (dite au journal) : jamais une commande perdue pour une offre. */
   liveOffers(restaurantId: string, now: Date): Promise<OrderOffer[]>;
   loadCatalog(restaurantId: string, ids: string[]): Promise<Map<string, CatalogItem>>;
@@ -46,7 +62,8 @@ export interface OrdersDb {
   /** `conflict` = ce numéro vient d'être pris par une autre commande : on réessaie avec le suivant. */
   /** `linked` = la commande a été écrite AVEC le lien vers le compte (faux si la migration `member_id` n'est pas appliquée).
    *  `offersKept` = faux quand les offres affichées n'ont pas pu être gardées avec la commande. */
-  insert(row: NewOrderRow): Promise<{ ok: true; id: string; linked: boolean; offersKept?: boolean } | { ok: false; conflict: true }>;
+  /** `limit` = la base a refusé une commande planifiée de plus (deux envois en même temps). */
+  insert(row: NewOrderRow): Promise<{ ok: true; id: string; linked: boolean; offersKept?: boolean } | { ok: false; conflict: true } | { ok: false; conflict: false; limit: true }>;
   recordRefusal(restaurantId: string, reason: string): Promise<void>;
   /** Les refus de l'établissement depuis `sinceIso`, comptés par motif (`site_order_refusals`) : la matière des alertes de Nina (ADR 0108 §6). */
   countRefusals(restaurantId: string, sinceIso: string): Promise<Record<string, number>>;
@@ -56,16 +73,46 @@ export interface OrdersDb {
   getStatus(restaurantId: string, id: string): Promise<OrderStatus | null>;
 }
 
+/** Ce qui s'ajoute pour une commande planifiée. `closed` : le restaurant était fermé à l'envoi. */
+export type PlacedPickup = { at: string; kitchenAt: string; closed: boolean; lines: OrderLine[] };
+
 export type PlaceOutcome =
-  | { ok: true; id: string; number: string; totalCents: number; linked: boolean; offers: OrderOffer[] }
+  | { ok: true; id: string; number: string; totalCents: number; linked: boolean; offers: OrderOffer[]; pickup?: PlacedPickup }
   | { ok: false; status: number; code: RefusalCode; message: string };
 
 const MAX_NUMBER_TRIES = 4;
 
+const OUR_FAULT = { ok: false as const, status: 500, code: "indisponible" as const, message: "Un souci de notre côté. Réessaie dans un instant, ou appelle le restaurant." };
+
+const refused = (code: RefusalCode, message: string) => ({ ok: false as const, status: 409, code, message });
+const tooManyPlanned = () => refused("planifiees_max", "Tu as déjà deux commandes à venir ici. Attends d'en avoir retiré une, ou appelle le restaurant. Ton panier est gardé.");
+
 /**
- * Reçoit une commande : forme, restaurant ouvert, plats, choix, prix recalculé, numéro du jour. Rien n'est écrit si quoi que
- * ce soit est faux. Restaurant fermé (`ferme`) ou horaires inconnus (`horaires_inconnus`) : 409, jamais un 5xx (le secours
- * WhatsApp ne doit pas s'ouvrir).
+ * Une heure demandée est-elle recevable ? (ADR 0109 §3, §4) La même règle que la page (`slotDays`), revérifiée à l'envoi sur
+ * une lecture à l'instant. Tout refus répond 409 : le panier reste, la page propose d'autres heures.
+ */
+async function checkPickup(db: OrdersDb, restaurantId: string, pickupAt: string, now: Date, memberId: string | null) {
+  const { openness, outcome } = await db.readPickup(restaurantId, now);
+  if (outcome.state !== "ouverte") {
+    if (outcome.state === "horaires_inconnus") return refused("horaires_inconnus", openingRefusal({ state: "inconnu" }, now)!.message);
+    if (outcome.state === "aucun_creneau") return refused("ferme", "Le restaurant ne prend aucune commande aujourd'hui ni les deux jours suivants. Ton panier est gardé.");
+    return refused("planification_fermee", "Les commandes à l'avance ne sont pas ouvertes pour le moment. Ton panier est gardé.");
+  }
+  if (!findSlot(slotDays(outcome.plan, now), pickupAt)) {
+    return refused("heure_indisponible", "Cette heure n'est plus disponible. Choisis-en une autre. Ton panier est gardé.");
+  }
+  if (memberId !== null) {
+    const since = new Date(now.getTime() - OPEN_PLANNED_STALE_HOURS * 3600 * 1000).toISOString();
+    if ((await db.countOpenPlanned(restaurantId, memberId, since)) >= MAX_OPEN_PLANNED) return tooManyPlanned();
+  }
+  return { ok: true as const, pickup: { at: pickupAt, kitchenAt: kitchenAt(pickupAt, outcome.plan.prepMinutes), closed: openness.state === "ferme" } };
+}
+
+/**
+ * Reçoit une commande : forme, restaurant ouvert (ou heure demandée proposée), plats, choix, prix recalculé, numéro du jour de
+ * retrait. Rien n'est écrit si quoi que ce soit est faux. Restaurant fermé (`ferme`), horaires inconnus (`horaires_inconnus`),
+ * heure plus proposée (`heure_indisponible`) : 409, jamais un 5xx (le secours WhatsApp ne doit pas s'ouvrir).
+ * Une demande avec une heure n'est JAMAIS enregistrée comme « dès que possible ».
  * `memberId` = le compte connecté qui l'envoie (ADR 0108 §2) : la route le lit de la session, jamais du corps de la demande.
  */
 export async function placeSiteOrder(db: OrdersDb, restaurantId: string, raw: unknown, now: Date = new Date(), memberId: string | null = null): Promise<PlaceOutcome> {
@@ -75,12 +122,20 @@ export async function placeSiteOrder(db: OrdersDb, restaurantId: string, raw: un
   const ids = [...new Set(request.lines.map((l) => l.articleId))];
 
   // Les horaires avant les plats : un restaurant fermé n'a pas à juger une carte. La page a pu lire « ouvert » plus tôt.
+  let pickup: { at: string; kitchenAt: string; closed: boolean } | null = null;
   try {
-    const closed = openingRefusal(await db.readOpenness(restaurantId, now), now);
-    if (closed) return { ok: false, status: 409, code: closed.code, message: closed.message };
+    if (request.pickupAt) {
+      const judged = await checkPickup(db, restaurantId, request.pickupAt, now, memberId);
+      if (!judged.ok) return judged;
+      pickup = judged.pickup;
+    } else {
+      const closed = openingRefusal(await db.readOpenness(restaurantId, now), now);
+      if (closed) return refused(closed.code, closed.message);
+    }
   } catch (e) {
+    if (e instanceof SiteOrdersUnavailableError) return { ok: false, status: 503, code: "indisponible", message: e.message };
     console.error("[site-orders] lecture des horaires :", e);
-    return { ok: false, status: 500, code: "indisponible", message: "Un souci de notre côté. Réessaie dans un instant, ou appelle le restaurant." };
+    return OUR_FAULT;
   }
 
   let catalog: Map<string, CatalogItem>;
@@ -90,34 +145,42 @@ export async function placeSiteOrder(db: OrdersDb, restaurantId: string, raw: un
   } catch (e) {
     if (e instanceof SiteOrdersUnavailableError) return { ok: false, status: 503, code: "indisponible", message: e.message };
     console.error("[site-orders] lecture du catalogue :", e);
-    return { ok: false, status: 500, code: "indisponible", message: "Un souci de notre côté. Réessaie dans un instant, ou appelle le restaurant." };
+    return OUR_FAULT;
   }
 
   const priced = priceOrder(request, catalog, trees);
   if (!priced.ok) return { ok: false, status: 422, code: priced.code, message: priced.message };
 
-  // Les offres ne changent aucun prix : elles accompagnent la commande, pour le client et pour le comptoir.
+  // Les offres ne changent aucun prix : elles accompagnent la commande, pour le client et pour le comptoir. Ce sont celles de
+  // l'ENVOI : une commande reçue pendant l'offre y a droit, même retirée après sa fin (ADR 0110 §5).
   const offers = await db.liveOffers(restaurantId, now).catch((e) => {
     console.error("[site-orders] offres illisibles, commande prise sans elles :", e instanceof Error ? e.message : e);
     return [] as OrderOffer[];
   });
 
-  const day = brusselsDay(now);
+  const day = brusselsDay(pickup ? new Date(pickup.at) : now);
   try {
     for (let i = 0; i < MAX_NUMBER_TRIES; i++) {
       const number = (await db.lastNumber(restaurantId, day)) + 1;
       const r = await db.insert({
         restaurant_id: restaurantId, order_day: day, number, first_name: request.firstName, phone: request.phone,
         lines: priced.lines, total_cents: priced.totalCents, member_id: memberId, offer_ids: offers.map((o) => o.id),
+        ...(pickup ? { pickup_at: pickup.at, kitchen_at: pickup.kitchenAt, sent_closed: pickup.closed } : {}),
       });
       // Offres non gardées : le comptoir ne les verrait pas sur la commande, la page ne les rappelle donc pas.
-      if (r.ok) return { ok: true, id: r.id, number: formatNumber(number), totalCents: priced.totalCents, linked: r.linked, offers: r.offersKept === false ? [] : offers };
+      if (r.ok) {
+        return {
+          ok: true, id: r.id, number: formatNumber(number), totalCents: priced.totalCents, linked: r.linked,
+          offers: r.offersKept === false ? [] : offers, ...(pickup ? { pickup: { ...pickup, lines: priced.lines } } : {}),
+        };
+      }
+      if (!r.conflict) return tooManyPlanned();
     }
     return { ok: false, status: 503, code: "indisponible", message: "Beaucoup de commandes en même temps. Réessaie dans un instant." };
   } catch (e) {
     if (e instanceof SiteOrdersUnavailableError) return { ok: false, status: 503, code: "indisponible", message: e.message };
     console.error("[site-orders] écriture :", e);
-    return { ok: false, status: 500, code: "indisponible", message: "Un souci de notre côté. Réessaie dans un instant, ou appelle le restaurant." };
+    return OUR_FAULT;
   }
 }
 
@@ -126,6 +189,9 @@ export type OrderView = {
   createdAt: string; readyAt: string | null; pickedUpAt: string | null; cancelledAt: string | null; cancelReason: string | null;
   /** Les offres affichées à la commande, par identifiant ; la console y joint leur titre et la réponse du comptoir. */
   offerIds: string[];
+  /** Commande planifiée seulement : le retrait demandé et le lancement en cuisine (ADR 0109 §5). */
+  pickupAt?: string | null;
+  kitchenAt?: string | null;
 };
 
 export function viewOf(r: OrderRow): OrderView {
@@ -133,10 +199,15 @@ export function viewOf(r: OrderRow): OrderView {
     id: r.id, number: formatNumber(r.number), firstName: r.first_name, phone: r.phone, lines: readLines(r.lines), totalCents: r.total_cents,
     status: isOrderStatus(r.status) ? r.status : "recue", createdAt: r.created_at, readyAt: r.ready_at, pickedUpAt: r.picked_up_at,
     cancelledAt: r.cancelled_at, cancelReason: r.cancel_reason, offerIds: r.offer_ids ?? [],
+    ...(r.pickup_at ? { pickupAt: r.pickup_at, kitchenAt: r.kitchen_at ?? r.pickup_at } : {}),
   };
 }
 
-/** Les commandes des dernières 24 h, les plus récentes d'abord (la console les trie ensuite par état). */
+/**
+ * Les commandes que la console montre, les plus récentes d'abord (elle les trie ensuite par état) : toutes celles encore
+ * ouvertes, commandes à venir comprises, et les terminées des dernières 24 h (comptées depuis la remise ou l'annulation quand
+ * la planification est activée, ADR 0109 §6).
+ */
 export async function listRecentOrders(db: OrdersDb, restaurantId: string, now: Date = new Date()): Promise<OrderView[]> {
   const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
   return (await db.listOrders(restaurantId, since)).map(viewOf);

@@ -13,20 +13,25 @@ type Props = {
   origin: HoursOrigin | null;
   signedIn: boolean | null;
   phone: string | null;
+  /** ADR 0109 : des heures de retrait sont proposées. Fermé, on peut alors commander quand même. */
+  planOpen?: boolean;
   onOpen: () => void;
 };
 
-export function CartBar({ count, openness, origin, signedIn, phone, onOpen }: Props) {
+export function CartBar({ count, openness, origin, signedIn, phone, planOpen = false, onOpen }: Props) {
   const state = openness?.state;
+  const later = state === "ferme" && planOpen;
   const note =
-    state === "ferme" ? closedNote(origin ?? "google")
-      : state === "inconnu" ? "L'envoi en ligne est fermé pour le moment."
-        : signedIn === true ? null : "Pas besoin de compte pour regarder. Il te faudra un compte pour envoyer.";
+    later ? (signedIn === true ? null : "Pas besoin de compte pour regarder. Il en faut un pour envoyer.")
+      : state === "ferme" ? closedNote(origin ?? "google")
+        : state === "inconnu" ? "L'envoi en ligne est fermé pour le moment."
+          : signedIn === true ? null : "Pas besoin de compte pour regarder. Il te faudra un compte pour envoyer.";
   const open = count > 0 && (
     <button type="button" onClick={onOpen} className={`${primary} w-full`}>Voir mon panier ({count} {count > 1 ? "plats" : "plat"})</button>
   );
   const action = open || (
-    state === "ferme" ? <button type="button" disabled className={`${primary} w-full`}>Envoi possible à l&apos;ouverture</button>
+    later ? null
+      : state === "ferme" ? <button type="button" disabled className={`${primary} w-full`}>Envoi possible à l&apos;ouverture</button>
       : state === "inconnu" && phone ? <a href={telHref(phone)} className={`${primary} w-full`}>Appeler le restaurant</a>
         : null
   );

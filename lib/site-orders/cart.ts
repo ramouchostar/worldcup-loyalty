@@ -131,6 +131,8 @@ export function replaceLine(cart: Cart, key: string, item: PublicItem, selection
 export type SavedCart = {
   savedAt: number;
   lines: { articleId: string; qty: number; selection: Selection }[];
+  /** L'heure de retrait choisie (ADR 0109), en instant ISO ; la page la revérifie au retour. Absente : dès que possible. */
+  pickup?: string;
   /** Posé quand le client part se connecter : à son retour, la page ouvre le panier et dit qu'elle l'a retrouvé. */
   login?: boolean;
 };
@@ -138,7 +140,7 @@ export type SavedCart = {
 /** Un panier de plus de deux heures n'est plus celui du client : on ne le retrouve pas (même durée que le cookie de retour). */
 export const SAVED_CART_MAX_AGE_MS = 2 * 60 * 60 * 1000;
 
-export const saveCart = (cart: Cart, now: number = Date.now()): SavedCart => ({ savedAt: now, lines: toOrderLines(cart) });
+export const saveCart = (cart: Cart, now: number = Date.now(), pickup: string | null = null): SavedCart => ({ savedAt: now, lines: toOrderLines(cart), ...(pickup ? { pickup } : {}) });
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -184,6 +186,8 @@ export type Resumed = {
   open: boolean;
   /** Ce que la page dit, ou `null` quand elle n'a rien à dire. Un plat écarté se dit toujours. */
   note: string | null;
+  /** L'heure de retrait qui avait été choisie, à revérifier contre les créneaux d'aujourd'hui. Gardée avec un panier seulement. */
+  pickup?: string;
 };
 
 /** Ce que la page fait du panier gardé quand le client arrive. */
@@ -192,7 +196,8 @@ export function resumeCart(raw: unknown, menu: PublicMenu, now: number = Date.no
   const open = cart.length > 0 && isRecord(raw) && raw.login === true;
   const droppedNote = dropped === 0 ? "" : dropped === 1 ? "Un plat n'est plus proposé ou a changé : il a été retiré." : `${dropped} plats ne sont plus proposés ou ont changé : ils ont été retirés.`;
   const note = [open ? "On a retrouvé ta commande." : "", droppedNote].filter(Boolean).join(" ");
-  return { cart, open, note: note === "" ? null : note };
+  const saved = cart.length > 0 && isRecord(raw) && typeof raw.pickup === "string" && Number.isFinite(Date.parse(raw.pickup)) ? raw.pickup : null;
+  return { cart, open, note: note === "" ? null : note, ...(saved ? { pickup: saved } : {}) };
 }
 
 export const euro = (cents: number): string => (cents / 100).toLocaleString("fr-BE", { style: "currency", currency: "EUR" });

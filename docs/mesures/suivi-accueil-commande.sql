@@ -67,6 +67,9 @@ FROM refus r
 FULL JOIN commandes c USING (restaurant_id)
 ORDER BY commandes_recues DESC;
 
+-- Commandes à l'avance (ADR 0109) : les créneaux sortent de la même lecture, aucun appel de plus à la visite ni à l'envoi.
+-- S'y ajoutent, non comptés ici : un envoi avec une heure un jour fermé par le restaurant, et la question « ouvres-tu ? » de la
+-- console (une lecture par ouverture de la page, les jours qui précèdent un jour férié sans réponse).
 -- D. Le coût chez Google : un appel « Place Details Enterprise » par visite d'un établissement relié à une fiche (la note,
 -- même avec ses propres horaires), plus un par envoi qui arrive jusqu'aux horaires, sauf avec « Les miens » ou un jour
 -- fermé (aucun appel). L'écran « Infos de ma page » en coûte un par ouverture et par modification (hors « Ce que tu
@@ -85,7 +88,7 @@ WITH relies AS (
   SELECT date_trunc('month', f.created_at AT TIME ZONE 'Europe/Brussels') AS mois, f.restaurant_id, COUNT(*) AS n
   FROM site_order_refusals f JOIN relies x ON x.restaurant_id::text = f.restaurant_id::text
   WHERE (f.reason LIKE 'fiche_vue_%' AND f.reason NOT IN ('fiche_vue_inconnu:pas_de_fiche', 'fiche_vue_inconnu:places_absent'))
-     OR (NOT x.ses_horaires AND f.reason IN ('ferme', 'horaires_inconnus', 'plat_inconnu', 'plat_indisponible', 'choix_invalide', 'plafond'))
+     OR (NOT x.ses_horaires AND f.reason IN ('ferme', 'horaires_inconnus', 'plat_inconnu', 'plat_indisponible', 'choix_invalide', 'plafond', 'heure_indisponible', 'planifiees_max'))
   GROUP BY 1, 2
   UNION ALL
   SELECT date_trunc('month', o.created_at AT TIME ZONE 'Europe/Brussels'), o.restaurant_id, COUNT(*)

@@ -10,17 +10,20 @@ type Props = {
   copied: "idle" | "ok" | "fail";
   canSend: boolean;
   sending: boolean;
+  /** Commande à l'avance et restaurant fermé : le message ne sera peut-être lu qu'à l'ouverture (ADR 0109 §6). */
+  readLater?: boolean;
   onOpenWhatsApp: () => void;
   onCopy: () => void;
   onRetry: () => void;
 };
 
-export function RescuePanel({ rescueLink, chatLink, rescueText, copied, canSend, sending, onOpenWhatsApp, onCopy, onRetry }: Props) {
+export function RescuePanel({ rescueLink, chatLink, rescueText, copied, canSend, sending, readLater = false, onOpenWhatsApp, onCopy, onRetry }: Props) {
   return (
     <div className="space-y-3">
       <div role="alert" className="rounded-lg border border-danger px-3 py-3">
         <p className="text-[15px] font-semibold text-danger">Le restaurant ne peut pas recevoir ta commande pour le moment.</p>
         <p className="mt-1 text-[13px] text-ink">Ton panier est gardé. Envoie-le au restaurant par WhatsApp : tu paies au comptoir, comme d&apos;habitude.</p>
+        {readLater && <p className="mt-1 text-[13px] font-semibold text-ink">Le restaurant est fermé : il ne lira peut-être ton message qu&apos;à l&apos;ouverture.</p>}
       </div>
       {rescueLink ? (
         <a href={rescueLink} target="_blank" rel="noopener noreferrer" onClick={onOpenWhatsApp} className={`${primary} flex w-full items-center justify-center`}>Envoyer ma commande via WhatsApp</a>
