@@ -23,12 +23,24 @@ La page `/commander/<établissement>` d'un restaurant, pour l'app et pour le nav
 _Avoid_ : site vitrine, site internet (réservés à l'ancien ADR 0088), commande anonyme.
 
 **Commande planifiée** *(ADR 0109)* :
-Commande du site dont le client choisit l'heure de retrait, même restaurant fermé. Elle monte en cuisine à l'heure de lancement (retrait moins le délai de préparation). **Pas encore construite.**
+Commande du site dont le client choisit l'heure de retrait, même restaurant fermé (aujourd'hui ou les deux jours suivants). Pas de nouvel état : « planifiée » = reçue dont le lancement en cuisine est à venir. Téléphone obligatoire, deux en cours au plus par compte et restaurant, prix figés à l'envoi, changement ou annulation par téléphone. Son numéro est celui du jour de retrait. Le restaurant reçoit un e-mail à l'envoi ; la console sonne une fois à l'arrivée, puis au lancement. Sans la migration `20261130-1500`, elle n'existe pas.
 _Avoid_ : précommande, réservation, livraison programmée.
 
 **Heure de retrait** *(ADR 0109)* :
-L'heure demandée par le client (`site_orders.pickup_at`, à créer). Une demande : la page ne dit pas que le restaurant l'a acceptée.
+L'heure demandée par le client (`site_orders.pickup_at`). Une demande : la page ne dit pas que le restaurant l'a lue ni acceptée. Tout ce qui compte « quand la commande est servie » part d'elle (numéro, rapport, purge, double compte des points).
 _Avoid_ : heure de livraison, créneau garanti.
+
+**Lancement en cuisine** *(ADR 0109)* :
+Retrait moins le temps de préparation, figé à l'envoi (`site_orders.kitchen_at`). La commande monte alors dans « À préparer » et les délais d'alerte partent de là.
+_Avoid_ : heure d'envoi (autre chose pour une planifiée), heure d'impression (rien n'imprime).
+
+**Créneau de retrait** *(ADR 0109)* :
+Un quart d'heure proposé : après l'ouverture (ou maintenant) plus la préparation, jusqu'à 15 minutes avant la fermeture. Calculé à l'instant à partir des mêmes horaires que « ouvert ou fermé » ; aucune limite par créneau.
+_Avoid_ : réservation, place disponible.
+
+**Jour à confirmer** *(ADR 0109 §3)* :
+Jour férié belge, 24 ou 31 décembre : aucun créneau tant que le gérant n'a pas répondu « Ouvert » (« ouvres-tu ? ») ou que la fiche n'annonce pas d'horaires exceptionnels ouverts. Ne touche pas « dès que possible ».
+_Avoid_ : jour férié fermé (il n'est pas fermé d'office pour « dès que possible »).
 
 **Offre de la page de commande** *(ADR 0110)* :
 Offre écrite par le gérant ou le manager, publiée après « Oui, publier » avec « Mon équipe est prévenue », montrée sur la page de commande les seuls jours où elle vaut (3 en même temps au plus, 31 jours au plus). Elle ne change aucun prix : la remise se fait au comptoir. Publiée, elle ne se modifie plus : on l'arrête (tout siège, avec un motif) et on la reprend. La commande garde les offres affichées à l'envoi et y a droit même si l'offre s'arrête ensuite (`site_offers`, `site_offer_events`).
@@ -59,8 +71,8 @@ Ce qui dit « ouvert » ou « fermé » sur l'espace de commande. Dans l'ordre :
 _Avoid_ : horaires synchronisés, importés ; horaires de la fiche (quand ce sont les siens).
 
 **Fermeture saisie** *(ADR 0109 §3)* :
-« Fermer pour aujourd'hui » ou un jour spécial (un jour ou plusieurs). Court de 5 h à 5 h et passe avant toute source d'horaires.
-_Avoid_ : fermeture Google, jour férié (rien d'automatique).
+« Fermer pour aujourd'hui » ou un jour spécial (un jour ou plusieurs). Court de 5 h à 5 h et passe avant toute source d'horaires. Une commande planifiée tombée sur une fermeture déclenche l'alerte « appelle le client ».
+_Avoid_ : fermeture Google, jour à confirmer (autre chose).
 
 **Infos de ma page** *(ADR 0108 §4)* :
 Écran du gérant et du manager : ce que les clients voient quand ils commandent, avec la source de chaque information (« Google » ou « Toi »).
