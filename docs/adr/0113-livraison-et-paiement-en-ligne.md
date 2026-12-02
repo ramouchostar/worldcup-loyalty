@@ -38,6 +38,12 @@ L'espace de commande est aujourd'hui « à emporter, payé au comptoir » (ADR 0
 - **Remboursement** : par le restaurateur depuis la console, motif tracé ; **annulation par le client** construite avant la première prise de paiement.
 - Jamais de vraie carte pendant le développement : mode test du prestataire seulement.
 
+### 3 bis. Le restaurateur choisit son mode de paiement, par service
+
+Demande d'Omar (2026-12-02) : **toutes les possibilités se développent, le restaurateur choisit.** Un réglage **par type de service** (retrait au comptoir, livraison, commande planifiée) : **sur place ou à la porte seulement**, **en ligne seulement**, ou **au choix du client**. Les modes en ligne ne s'ouvrent que si le compte de paiement du restaurant est connecté ; un restaurant sans compte reste en « sur place / à la porte ». Chaque ticket dit ce qui est dû : « DÉJÀ PAYÉ : NE RIEN ENCAISSER » ou « À ENCAISSER À LA PORTE : montant ». Une commande planifiée payée d'avance répond au risque d'absent que l'ADR 0109 excluait ; **chaque restaurant décide**, rien n'est imposé.
+
+**Écrans maquettés** (conversation du 2026-12-02, non versés au dépôt) : choix retrait ou livraison et créneau côté client, récapitulatif, suivi (retrait, livraison), paiement et paiement refusé, tickets de cuisine et bon du livreur (immédiat, planifié, annulé, payé en ligne ou à la porte) ; console : réglage de la livraison, réglages de paiement, fiche d'une commande avec remboursement, liste avec colonne « Paiement », alertes de Nina sur le paiement, rapport de la semaine et comparaison, rapport mensuel par e-mail (HTML et texte), e-mail d'alerte rouge. **Rien de cela n'est construit** ; les valeurs des maquettes sont fictives.
+
 ### 4. Caisse, TVA et mentions légales
 
 - **Pas de paiement réel avant la réponse écrite du comptable** sur l'enregistrement d'une vente à emporter/livrée payée en ligne (SCE) et sur la TVA (taux des repas livrés, frais de livraison, commission).
@@ -74,3 +80,7 @@ L'espace de commande est aujourd'hui « à emporter, payé au comptoir » (ADR 0
 5. Rétractation et mentions légales : exception VI.53 à lire ; avis du juriste.
 6. Cash à la porte, statut et assurance du livreur : comptable et assureur.
 7. Forfait : Pro seulement ou tous (ADR 0108, Restent ouverts 1).
+8. Modes de paiement : un réglage par service (§3 bis) ou un seul pour tout le restaurant ? Les maquettes supposent un réglage par service.
+9. Alertes de Nina sur le paiement (paiements refusés, compte suspendu, remboursement refusé, carte contestée) : seuils et e-mail le jour même, aujourd'hui « pas encore » (ADR 0108 §6).
+10. Comportement quand le compte de paiement est suspendu : couper les modes en ligne automatiquement (proposé dans les maquettes) ou seulement alerter.
+11. Qui peut rembourser (gérant seulement ou aussi le manager) et qui voit les montants dans les listes et rapports.
