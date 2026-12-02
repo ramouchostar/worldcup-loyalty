@@ -61,7 +61,7 @@ export function WeeklyReportView({ restaurantId }: { restaurantId: string }) {
   const tiles: { label: string; value: string; why?: string }[] = [
     { label: "Commandes reçues", value: String(report.received) },
     { label: "Retirées et payées", value: String(report.pickedUp) },
-    { label: "Annulées", value: String(report.cancelled) },
+    { label: "Annulées", value: String(report.cancelled), why: report.cancelledByClient > 0 ? `Dont ${report.cancelledByClient} par le client` : undefined },
     { label: "Total des commandes retirées", value: euro(report.pickedUpCents) },
     { label: "Nouveaux membres venus par l'espace", value: report.newMembers === null ? "—" : String(report.newMembers), why: report.newMembers === null ? "Pas encore mesuré" : undefined },
     {
