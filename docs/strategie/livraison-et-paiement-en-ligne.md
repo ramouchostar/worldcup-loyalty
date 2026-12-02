@@ -146,7 +146,7 @@ Source : [SPF Economie, vente par internet](https://economie.fgov.be/fr/themes/l
 
 - Le bouton de commande doit porter la mention « commande avec obligation de paiement » ou équivalent non ambigu (art. VI.46 §2 CDE), sinon le consommateur n'est pas lié.
 - Prix total toutes taxes comprises ; **restrictions de livraison et moyens de paiement** indiqués au début de la commande (art. VI.46 §3).
-- Rétractation : 14 jours calendrier, sans motif (art. VI.47 à 53). **Exceptions pour repas / denrées périssables : non lues** (art. VI.53 non atteint dans le texte consolidé, 761 000 caractères). Ne pas affirmer l'exception avant lecture ; question au juriste.
+- Rétractation : 14 jours calendrier, sans motif (art. VI.47 à 53). **Exceptions (lues le 2026-12-02 dans le [PDF officiel du SPF Economie](https://economie.fgov.be/sites/default/files/Files/Ventes/Droit-retractation-vente-a-distance.pdf), document créé le 19/03/2019, pas dans le texte de l'article)** : pas de rétractation pour « les biens fournis qui sont susceptibles de se détériorer ou de se périmer rapidement » et pour ceux « confectionnés selon [les] spécifications » du consommateur ou nettement personnalisés. Cela vise très probablement un repas préparé et livré, **mais le texte de l'art. VI.53 lui-même n'a pas pu être lu** (le texte consolidé en ligne est tronqué avant le Livre VI ; des articles du Livre VI sont modifiés au 20/11/2026) : à confirmer par le juriste, avec la mention d'information obligatoire.
 - Mentions légales (identité du vendeur, TVA, adresse, CGV, politique de remboursement, médiation) : liste exacte **non vérifiée**.
 
 ---
