@@ -32,7 +32,9 @@ export type RefusalCode =
   | "forme" | "prenom" | "telephone" | "trop_de_lignes" | "quantite" | "plat_inconnu" | "plat_indisponible"
   | "choix_invalide" | "plafond" | "ferme" | "horaires_inconnus" | "limite" | "indisponible"
   // ADR 0109 : l'heure demandée n'est plus proposée ; déjà deux commandes à venir ; commandes à l'avance pas ouvertes.
-  | "heure_indisponible" | "planifiees_max" | "planification_fermee";
+  | "heure_indisponible" | "planifiees_max" | "planification_fermee"
+  // ADR 0109 §8 : le créneau a atteint la limite du restaurant.
+  | "creneau_complet";
 
 export type CheckedRequest = { ok: true; request: OrderRequest } | { ok: false; code: RefusalCode; message: string };
 

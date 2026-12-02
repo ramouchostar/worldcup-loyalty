@@ -42,6 +42,10 @@ export type PlanningSettings = {
   prepMinutes: number;
   /** Les jours fériés (et veilles) que le gérant a confirmés ouverts. */
   confirmedDays: string[];
+  /** ADR 0109 §8 : au plus ce nombre de commandes à l'avance par quart d'heure ; vide = aucune limite. */
+  slotMax?: number | null;
+  /** ADR 0109 §8 : la migration 20261202-1500 est appliquée (limite par créneau et annulation par le client). */
+  cancelReady?: boolean;
 };
 
 export const PLANNING_NOT_READY: PlanningSettings = { ready: false, off: false, prepMinutes: PREP_DEFAULT_MINUTES, confirmedDays: [] };
@@ -49,14 +53,22 @@ export const PLANNING_NOT_READY: PlanningSettings = { ready: false, off: false, 
 /** Une ouverture à venir, en instants ISO. `null` : sans borne connue de ce côté. */
 export type PickupWindow = { opens: string | null; closes: string | null };
 /** Ce que le serveur donne à la page : de quoi calculer les créneaux, rien de plus. */
-export type PickupPlan = { prepMinutes: number; windows: PickupWindow[] };
+export type PickupPlan = {
+  prepMinutes: number;
+  windows: PickupWindow[];
+  /** La limite par créneau, quand le restaurant en a réglé une (ADR 0109 §8). */
+  slotMax?: number;
+  /** Les créneaux (instants ISO) qui ont atteint la limite : jamais proposés. Rempli par `withFullSlots`. */
+  full?: string[];
+};
 
 export type PlanOutcome =
   | { state: "ouverte"; plan: PickupPlan; fromGoogle: boolean }
   | { state: "non_activee" | "coupee" | "horaires_inconnus" | "aucun_creneau" };
 
 export type Slot = { at: string; time: string };
-export type SlotDay = { day: string; slots: Slot[] };
+/** `hiddenFull` : combien de créneaux ouverts sont cachés parce qu'ils sont pleins (ADR 0109 §8). */
+export type SlotDay = { day: string; slots: Slot[]; hiddenFull?: number };
 
 /** Les quarts d'heure d'un jour de Bruxelles. L'heure qui n'existe pas (passage à l'heure d'été) n'est jamais proposée. */
 const quarterCache = new Map<string, { at: string; time: string; ms: number }[]>();
@@ -85,12 +97,12 @@ export function slotDays(plan: PickupPlan, now: Date): SlotDay[] {
     to: w.closes ? Date.parse(w.closes) - LAST_PICKUP_BEFORE_CLOSE_MINUTES * MINUTE : Infinity,
   }));
   const today = brusselsDay(now);
+  const full = new Set((plan.full ?? []).map((at) => Date.parse(at)));
   return Array.from({ length: HORIZON_DAYS }, (_, offset) => {
     const day = addDays(today, offset);
-    const slots = quarters(day)
-      .filter((q) => q.ms >= earliest && windows.some((w) => q.ms >= w.from && q.ms <= w.to))
-      .map(({ at, time }) => ({ at, time }));
-    return { day, slots };
+    const open = quarters(day).filter((q) => q.ms >= earliest && windows.some((w) => q.ms >= w.from && q.ms <= w.to));
+    const slots = open.filter((q) => !full.has(q.ms)).map(({ at, time }) => ({ at, time }));
+    return full.size > 0 ? { day, slots, hiddenFull: open.length - slots.length } : { day, slots };
   });
 }
 
@@ -148,7 +160,7 @@ export function planPickup(s: PageSettings, planning: PlanningSettings, read: Fi
       // Une fermeture inconnue, ou bien au-delà des trois jours, ne borne rien.
       closes: w.endKnown && Number.isFinite(w.end) && w.end < horizonEnd + 24 * 60 * MINUTE ? new Date(w.end).toISOString() : null,
     }));
-  const plan = { prepMinutes: planning.prepMinutes, windows };
+  const plan: PickupPlan = { prepMinutes: planning.prepMinutes, windows, ...(planning.slotMax ? { slotMax: planning.slotMax } : {}) };
   return firstSlot(slotDays(plan, now)) ? { state: "ouverte", plan, fromGoogle: origin === "google" } : { state: "aucun_creneau" };
 }
 

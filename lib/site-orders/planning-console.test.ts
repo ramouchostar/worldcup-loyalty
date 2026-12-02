@@ -10,8 +10,8 @@ const TODAY = "2026-12-20";
 const ON: PlanningSettings = { ready: true, off: false, prepMinutes: 20, confirmedDays: [] };
 
 test("la ligne de réglage : relue sans rien croire, défauts sans ligne", () => {
-  assert.deepEqual(readPlanningRow(null), ON);
-  assert.deepEqual(readPlanningRow({ prep_minutes: 45, planning_off: true, confirmed_days: ["2026-12-24", "hier", 3] }), { ready: true, off: true, prepMinutes: 45, confirmedDays: ["2026-12-24"] });
+  assert.deepEqual(readPlanningRow(null), { ...ON, slotMax: null, cancelReady: false });
+  assert.deepEqual(readPlanningRow({ prep_minutes: 45, planning_off: true, confirmed_days: ["2026-12-24", "hier", 3] }), { ready: true, off: true, prepMinutes: 45, confirmedDays: ["2026-12-24"], slotMax: null, cancelReady: false });
   for (const bad of [0, 4, 181, 12.5, "30", null]) assert.equal(readPlanningRow({ prep_minutes: bad }).prepMinutes, 20, String(bad));
 });
 

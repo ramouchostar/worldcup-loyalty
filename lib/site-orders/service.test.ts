@@ -27,6 +27,10 @@ class MemOrdersDb implements OrdersDb {
     return { openness: this.openness ?? { state: "inconnu" as const }, outcome: this.outcome };
   }
   async countOpenPlanned() { return this.openPlanned; }
+  /** ADR 0109 §8 : les commandes déjà prises pour le créneau demandé. */
+  slotTaken = 0;
+  slotFullHit = false;
+  async countSlot() { return this.slotTaken; }
   /** La base refuse une commande planifiée de plus (deux envois au même instant). */
   limitHit = false;
   /** Les lignes telles qu'elles ont été écrites. */
@@ -43,6 +47,7 @@ class MemOrdersDb implements OrdersDb {
     this.guard();
     if (this.conflictsLeft > 0) { this.conflictsLeft--; return { ok: false as const, conflict: true as const }; }
     if (this.limitHit) return { ok: false as const, conflict: false as const, limit: true as const };
+    if (this.slotFullHit) return { ok: false as const, conflict: false as const, slotFull: true as const };
     this.written.push(row);
     const id = `o${this.rows.length + 1}`;
     this.members.push(row.member_id);
@@ -406,4 +411,37 @@ test("des offres qui n'ont pas pu être gardées avec la commande ne sont pas ra
   db.insert = async (row) => { const r = await insert(row); return r.ok ? { ...r, offersKept: false } : r; };
   const out = await placeSiteOrder(db, "r1", body(), NOW);
   assert.deepEqual(out.ok && out.offers, []);
+});
+
+// ─── ADR 0109 §8 : la limite par créneau ──────────────────────────────────────
+
+const limited = (max: number): PlanOutcome => ({ ...proposed, plan: { ...(proposed as { plan: object }).plan, slotMax: max } } as PlanOutcome);
+
+test("limite par créneau : sous la limite la commande passe, à la limite elle est refusée en 409 `creneau_complet` sans rien écrire", async () => {
+  const db = planningDb();
+  db.outcome = limited(3);
+  db.slotTaken = 2;
+  assert.ok((await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "compte-1")).ok);
+  db.slotTaken = 3;
+  const full = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "compte-2");
+  assert.ok(!full.ok);
+  if (!full.ok) assert.deepEqual([full.status, full.code], [409, "creneau_complet"]);
+  assert.equal(db.written.length, 1);
+  // Jamais proposé au secours WhatsApp : le client choisit une autre heure.
+  assert.equal(shouldOfferRescue(409, "creneau_complet"), false);
+});
+
+test("limite par créneau : deux envois au même instant, la base refuse le second et le panier reste", async () => {
+  const db = planningDb();
+  db.outcome = limited(1);
+  db.slotFullHit = true;
+  const out = await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "compte-1");
+  assert.ok(!out.ok);
+  if (!out.ok) assert.deepEqual([out.status, out.code], [409, "creneau_complet"]);
+});
+
+test("sans limite réglée, rien n'est compté ni refusé", async () => {
+  const db = planningDb();
+  db.slotTaken = 99;
+  assert.ok((await placeSiteOrder(db, "r1", body({ pickupAt: TOMORROW }), NOW, "compte-1")).ok);
 });

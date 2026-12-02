@@ -38,6 +38,8 @@ export type OrderRow = {
   created_at: string; ready_at: string | null; picked_up_at: string | null; cancelled_at: string | null; cancel_reason: string | null;
   /** Absent tant que la migration 20261127-1400 n'est pas appliquée. */
   offer_ids?: string[] | null;
+  /** Absent tant que la migration 20261202-1500 n'est pas appliquée (ADR 0109 §8). */
+  cancelled_by?: string | null;
   /** Absents tant que la migration 20261130-1500 n'est pas appliquée. */
   pickup_at?: string | null;
   kitchen_at?: string | null;
@@ -53,6 +55,10 @@ export interface OrdersDb {
   readPickup(restaurantId: string, now: Date): Promise<{ openness: Openness; outcome: PlanOutcome }>;
   /** Les commandes planifiées encore en cours de ce compte dans ce restaurant, retrait après `sinceIso`. */
   countOpenPlanned(restaurantId: string, memberId: string, sinceIso: string): Promise<number>;
+  /** ADR 0109 §8 : les commandes planifiées non annulées déjà prises pour ce retrait (la limite par créneau). */
+  countSlot?(restaurantId: string, pickupAt: string): Promise<number>;
+  /** ADR 0109 §8 : les commandes planifiées non annulées par instant de retrait, depuis `fromIso` (la page n'affiche plus un créneau plein). */
+  slotCounts?(restaurantId: string, fromIso: string): Promise<Record<string, number>>;
   /** Les offres valables maintenant. Une panne rend une liste VIDE (dite au journal) : jamais une commande perdue pour une offre. */
   liveOffers(restaurantId: string, now: Date): Promise<OrderOffer[]>;
   loadCatalog(restaurantId: string, ids: string[]): Promise<Map<string, CatalogItem>>;
@@ -63,7 +69,7 @@ export interface OrdersDb {
   /** `linked` = la commande a été écrite AVEC le lien vers le compte (faux si la migration `member_id` n'est pas appliquée).
    *  `offersKept` = faux quand les offres affichées n'ont pas pu être gardées avec la commande. */
   /** `limit` = la base a refusé une commande planifiée de plus (deux envois en même temps). */
-  insert(row: NewOrderRow): Promise<{ ok: true; id: string; linked: boolean; offersKept?: boolean } | { ok: false; conflict: true } | { ok: false; conflict: false; limit: true }>;
+  insert(row: NewOrderRow): Promise<{ ok: true; id: string; linked: boolean; offersKept?: boolean } | { ok: false; conflict: true } | { ok: false; conflict: false; limit: true } | { ok: false; conflict: false; limit?: false; slotFull: true }>;
   recordRefusal(restaurantId: string, reason: string): Promise<void>;
   /** Les refus de l'établissement depuis `sinceIso`, comptés par motif (`site_order_refusals`) : la matière des alertes de Nina (ADR 0108 §6). */
   countRefusals(restaurantId: string, sinceIso: string): Promise<Record<string, number>>;
@@ -85,6 +91,7 @@ const MAX_NUMBER_TRIES = 4;
 const OUR_FAULT = { ok: false as const, status: 500, code: "indisponible" as const, message: "Un souci de notre côté. Réessaie dans un instant, ou appelle le restaurant." };
 
 const refused = (code: RefusalCode, message: string) => ({ ok: false as const, status: 409, code, message });
+const slotFull = () => refused("creneau_complet", "Ce créneau vient d'être pris. Choisis une autre heure. Ton panier est gardé.");
 const tooManyPlanned = () => refused("planifiees_max", "Tu as déjà deux commandes à venir ici. Attends d'en avoir retiré une, ou appelle le restaurant. Ton panier est gardé.");
 
 /**
@@ -101,6 +108,8 @@ async function checkPickup(db: OrdersDb, restaurantId: string, pickupAt: string,
   if (!findSlot(slotDays(outcome.plan, now), pickupAt)) {
     return refused("heure_indisponible", "Cette heure n'est plus disponible. Choisis-en une autre. Ton panier est gardé.");
   }
+  // ADR 0109 §8 : la même règle que la page (qui ne montre plus un créneau plein), revérifiée à l'envoi sur le décompte de la base.
+  if (outcome.plan.slotMax && db.countSlot && (await db.countSlot(restaurantId, pickupAt)) >= outcome.plan.slotMax) return slotFull();
   if (memberId !== null) {
     const since = new Date(now.getTime() - OPEN_PLANNED_STALE_HOURS * 3600 * 1000).toISOString();
     if ((await db.countOpenPlanned(restaurantId, memberId, since)) >= MAX_OPEN_PLANNED) return tooManyPlanned();
@@ -174,7 +183,7 @@ export async function placeSiteOrder(db: OrdersDb, restaurantId: string, raw: un
           offers: r.offersKept === false ? [] : offers, ...(pickup ? { pickup: { ...pickup, lines: priced.lines } } : {}),
         };
       }
-      if (!r.conflict) return tooManyPlanned();
+      if (!r.conflict) return "slotFull" in r ? slotFull() : tooManyPlanned();
     }
     return { ok: false, status: 503, code: "indisponible", message: "Beaucoup de commandes en même temps. Réessaie dans un instant." };
   } catch (e) {
@@ -189,6 +198,8 @@ export type OrderView = {
   createdAt: string; readyAt: string | null; pickedUpAt: string | null; cancelledAt: string | null; cancelReason: string | null;
   /** Les offres affichées à la commande, par identifiant ; la console y joint leur titre et la réponse du comptoir. */
   offerIds: string[];
+  /** Qui a annulé (ADR 0109 §8) : `null` tant que la commande n'est pas annulée, ou si la base ne le dit pas (l'existant = restaurant). */
+  cancelledBy?: "client" | "restaurant" | null;
   /** Commande planifiée seulement : le retrait demandé et le lancement en cuisine (ADR 0109 §5). */
   pickupAt?: string | null;
   kitchenAt?: string | null;
@@ -199,6 +210,7 @@ export function viewOf(r: OrderRow): OrderView {
     id: r.id, number: formatNumber(r.number), firstName: r.first_name, phone: r.phone, lines: readLines(r.lines), totalCents: r.total_cents,
     status: isOrderStatus(r.status) ? r.status : "recue", createdAt: r.created_at, readyAt: r.ready_at, pickedUpAt: r.picked_up_at,
     cancelledAt: r.cancelled_at, cancelReason: r.cancel_reason, offerIds: r.offer_ids ?? [],
+    cancelledBy: r.status !== "annulee" ? null : r.cancelled_by === "client" ? "client" : "restaurant",
     ...(r.pickup_at ? { pickupAt: r.pickup_at, kitchenAt: r.kitchen_at ?? r.pickup_at } : {}),
   };
 }

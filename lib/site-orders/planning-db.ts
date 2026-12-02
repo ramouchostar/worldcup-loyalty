@@ -19,7 +19,13 @@ const isNotThere = (error: DbError) =>
  * crédit des points) est en place. Absentes = pas activé. Une autre panne de notre base lève.
  */
 export async function readPlanning(restaurantId: string): Promise<PlanningSettings> {
-  const { data, error } = await createAdminClient().from("site_page_settings").select("prep_minutes, planning_off, confirmed_days").eq("restaurant_id", restaurantId).maybeSingle();
+  const admin = createAdminClient();
+  // `slot_max` est la dernière colonne de la migration 20261202-1500 : absente, la limite et l'annulation ne sont pas activées,
+  // mais la planification d'avant reste.
+  let { data, error } = await admin.from("site_page_settings").select("prep_minutes, planning_off, confirmed_days, slot_max").eq("restaurant_id", restaurantId).maybeSingle();
+  if (error && /slot_max/.test(error.message ?? "")) {
+    ({ data, error } = await admin.from("site_page_settings").select("prep_minutes, planning_off, confirmed_days").eq("restaurant_id", restaurantId).maybeSingle());
+  }
   if (error) {
     if (isNotThere(error)) return PLANNING_NOT_READY;
     throw new Error(`site_page_settings (commandes à l'avance) : ${error.message}`);
