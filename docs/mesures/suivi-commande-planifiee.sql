@@ -95,3 +95,48 @@ UNION ALL
 SELECT 'planifiées retirées à 0 point (ticket proche)', COUNT(*)
 FROM site_orders o JOIN point_transactions p ON p.site_order_id = o.id AND p.reason = 'site_order_points'
 WHERE o.pickup_at IS NOT NULL AND p.delta = 0;
+
+-- ─── ADR 0109 §8 : la limite par créneau et l'annulation par le client (migration 20261202-1500) ────────────────────────────────
+
+-- G. Les annulations par le client : part des planifiées, et combien de temps avant le lancement en cuisine.
+-- Seuil : au-delà d'une planifiée sur cinq annulée par le client, l'horizon est trop long ou le téléphone suffisait ;
+-- des annulations dans les 30 dernières minutes avant le lancement = des places perdues.
+SELECT
+  restaurant_id,
+  COUNT(*)                                                                           AS planifiees,
+  COUNT(*) FILTER (WHERE status = 'annulee' AND cancelled_by = 'client')             AS annulees_par_le_client,
+  ROUND(100.0 * COUNT(*) FILTER (WHERE status = 'annulee' AND cancelled_by = 'client') / NULLIF(COUNT(*), 0), 1) AS pct_annulees_par_le_client,
+  COUNT(*) FILTER (WHERE status = 'annulee' AND cancelled_by = 'client' AND kitchen_at - cancelled_at < INTERVAL '30 minutes') AS annulees_dans_les_30_min_avant_lancement,
+  COUNT(*) FILTER (WHERE status = 'annulee' AND cancelled_by IS DISTINCT FROM 'client') AS annulees_par_le_restaurant
+FROM site_orders
+WHERE pickup_at IS NOT NULL AND created_at >= NOW() - INTERVAL '28 days'
+GROUP BY 1
+ORDER BY planifiees DESC;
+
+-- H. Les refus de l'annulation (« cuisine_commencee » = le client a tardé) et les créneaux pleins refusés.
+SELECT restaurant_id, reason, COUNT(*) AS refus
+FROM site_order_refusals
+WHERE (reason LIKE 'annulation_%' OR reason = 'creneau_complet') AND created_at >= NOW() - INTERVAL '28 days'
+GROUP BY 1, 2
+ORDER BY 1, refus DESC;
+
+-- I. Les créneaux qui atteignent la limite : si presque tous les créneaux d'un service sont pleins, la limite est trop basse.
+SELECT o.restaurant_id, o.pickup_at, COUNT(*) AS commandes, s.slot_max
+FROM site_orders o JOIN site_page_settings s ON s.restaurant_id = o.restaurant_id
+WHERE o.pickup_at IS NOT NULL AND o.status <> 'annulee' AND s.slot_max IS NOT NULL AND o.created_at >= NOW() - INTERVAL '28 days'
+GROUP BY o.restaurant_id, o.pickup_at, s.slot_max
+HAVING COUNT(*) >= s.slot_max
+ORDER BY o.pickup_at DESC;
+
+-- J. Contrôles : ces lignes DOIVENT rester à 0.
+SELECT 'points crédités sur une commande annulée' AS controle, COUNT(*) AS lignes
+FROM point_transactions p JOIN site_orders o ON o.id = p.site_order_id
+WHERE p.reason = 'site_order_points' AND o.status = 'annulee'
+UNION ALL
+SELECT 'créneau au-dessus de la limite (commandes prises avant que la limite baisse exclues à la main)', COUNT(*) FROM (
+  SELECT 1 FROM site_orders o JOIN site_page_settings s ON s.restaurant_id = o.restaurant_id
+  WHERE o.pickup_at > NOW() AND o.status <> 'annulee' AND s.slot_max IS NOT NULL
+  GROUP BY o.restaurant_id, o.pickup_at, s.slot_max HAVING COUNT(*) > s.slot_max
+) x
+UNION ALL
+SELECT 'annulée par le client sans heure de retrait', COUNT(*) FROM site_orders WHERE cancelled_by = 'client' AND pickup_at IS NULL;
