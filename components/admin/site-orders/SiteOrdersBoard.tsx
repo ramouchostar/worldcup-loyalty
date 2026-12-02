@@ -52,6 +52,10 @@ const CANCEL_REASONS = ["Fermé à cette heure-là", "Horaires affichés faux", 
 const answerBtn = (on: boolean) => `${btn} min-w-0 flex-1 basis-[140px] border text-ink disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-boost-olive-dark bg-boost-olive/10" : "border-ink-faint bg-white hover:border-ink"}`;
 
 /** « Avec un menu. » : les conditions finissent par un point avant la phrase suivante. */
+/** ADR 0109 §8 : une annulation du client se dit. */
+const statusLabel = (o: { status: keyof typeof STATUS_LABEL; cancelledBy?: "client" | "restaurant" | null }): string =>
+  o.status === "annulee" && o.cancelledBy === "client" ? "Annulée par le client" : STATUS_LABEL[o.status];
+
 const sentence = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`);
 
 function OrderCard({ o, now, busy, planning, onChange, onAnswer }: CardProps) {
@@ -80,14 +84,14 @@ function OrderCard({ o, now, busy, planning, onChange, onAnswer }: CardProps) {
           </div>
           <span className="flex flex-wrap gap-2">
             <StatusBadge tone="neutral">Planifiée</StatusBadge>
-            {o.status !== "recue" && <StatusBadge tone={tone}>{STATUS_LABEL[o.status]}</StatusBadge>}
+            {o.status !== "recue" && <StatusBadge tone={tone}>{statusLabel(o)}</StatusBadge>}
           </span>
         </div>
       ) : (
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="break-words text-[32px] font-semibold leading-tight text-ink">{o.firstName}</span>
           <span className="text-[15px] text-ink-muted">N° {o.number}</span>
-          <StatusBadge tone={tone}>{STATUS_LABEL[o.status]}</StatusBadge>
+          <StatusBadge tone={tone}>{statusLabel(o)}</StatusBadge>
           {planning && <StatusBadge tone="warn">Dès que possible</StatusBadge>}
           <span className="text-[13px] text-ink-muted">{ago(o.createdAt, now)}</span>
           {prep !== null && <span className="text-[13px] text-ink-muted">prête en {prep} min</span>}
@@ -129,6 +133,7 @@ function OrderCard({ o, now, busy, planning, onChange, onAnswer }: CardProps) {
         <span>{o.offerIds.length === 0 ? "À PAYER AU COMPTOIR" : o.offerIds.length > 1 ? "Total avant les offres" : "Total avant l'offre"}</span>
         <span className="tabular-nums">{euro(o.totalCents)}</span>
       </div>
+      {o.status === "annulee" && o.cancelledBy === "client" && o.cancelledAt && <p className="text-[13px] text-ink-muted">Annulée par le client {ago(o.cancelledAt, now)}. Ne la prépare pas.</p>}
       {o.status === "annulee" && o.cancelReason && <p className="text-[13px] text-ink-muted">Raison : {o.cancelReason}</p>}
 
       {/* La trace (ADR 0110) : facultative, elle ne bloque jamais « Retirée ». */}
@@ -212,7 +217,7 @@ export function SiteOrdersBoard({ restaurantId, manages = false }: { restaurantI
   const [waiting, setWaiting] = useState<string[]>([]);
   const [announced, setAnnounced] = useState<string[]>([]);
   const [soundStopped, setSoundStopped] = useState(false);
-  const [planning, setPlanning] = useState({ ready: false, off: false });
+  const [planning, setPlanning] = useState<{ ready: boolean; off: boolean; slotMax?: number | null }>({ ready: false, off: false });
   const soundRef = useRef<SoundState>("off");
   const ctxRef = useRef<AudioContext | null>(null);
   const alertRef = useRef<AlertState>(initialAlert());
@@ -241,7 +246,7 @@ export function SiteOrdersBoard({ restaurantId, manages = false }: { restaurantI
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/site-orders?restaurantId=${encodeURIComponent(restaurantId)}`, { cache: "no-store" });
-      const { data } = await readJsonSafe<{ orders?: ConsoleOrder[]; planning?: { ready: boolean; off: boolean }; error?: string }>(res);
+      const { data } = await readJsonSafe<{ orders?: ConsoleOrder[]; planning?: { ready: boolean; off: boolean; slotMax?: number | null }; error?: string }>(res);
       if (!live.current) return;
       if (res.status === 404) { setPhase("closed"); return; }
       if (res.status === 503) { setPhase("unavailable"); return; }
@@ -452,9 +457,24 @@ export function SiteOrdersBoard({ restaurantId, manages = false }: { restaurantI
           {plannedDays.map((day) => (
             <div key={day} className="space-y-3">
               <h3 className="text-[13px] font-semibold text-ink-muted">{dayWord(day, today).startsWith("le ") ? fullDay(day) : dayName(day, today)}</h3>
-              <ul className="space-y-3">
-                {planned.filter((o) => pickupDay(o.pickupAt!) === day).map((o) => <PlannedCard key={o.id} o={o} now={now} busy={busy} planning onChange={change} onAnswer={answer} />)}
-              </ul>
+              {[...new Set(planned.filter((o) => pickupDay(o.pickupAt!) === day).map((o) => pickupTime(o.pickupAt!)))].map((time) => {
+                const here = planned.filter((o) => pickupDay(o.pickupAt!) === day && pickupTime(o.pickupAt!) === time);
+                // ADR 0109 §8 : « 2 sur 3 » quand le restaurant a réglé une limite ; les commandes annulées ne comptent pas.
+                const taken = orders.filter((o) => isPlanned(o) && o.status !== "annulee" && o.pickupAt === here[0].pickupAt).length;
+                return (
+                  <div key={time} className="space-y-3">
+                    {planning.slotMax ? (
+                      <p className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">
+                        <span>{time}</span>
+                        <StatusBadge tone={taken >= planning.slotMax ? "warn" : "neutral"}>{taken} sur {planning.slotMax}{taken >= planning.slotMax ? " · complet" : ""}</StatusBadge>
+                      </p>
+                    ) : null}
+                    <ul className="space-y-3">
+                      {here.map((o) => <PlannedCard key={o.id} o={o} now={now} busy={busy} planning onChange={change} onAnswer={answer} />)}
+                    </ul>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </section>

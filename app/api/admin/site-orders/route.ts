@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
         return PLANNING_NOT_READY;
       }),
     ]);
-    return NextResponse.json({ orders: await attachOffers(restaurantId, orders), planning: { ready: planning.ready, off: planning.off } });
+    return NextResponse.json({ orders: await attachOffers(restaurantId, orders), planning: { ready: planning.ready, off: planning.off, slotMax: planning.slotMax ?? null } });
   } catch (e) {
     if (e instanceof SiteOrdersUnavailableError) return NextResponse.json({ error: e.message }, { status: 503 });
     console.error("[site-orders] liste :", e);

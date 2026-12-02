@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { commanderColorVars } from "@/lib/site-orders/theme";
-import { primary } from "./ui";
+import { accentLink, primary } from "./ui";
 
 // ADR 0108 §3 — l'entrée « Commander » de l'accueil membre, montrée seulement quand l'espace est ouvert pour ce
 // restaurant (drapeau ET forfait : l'appelant le vérifie avec `siteOrdersAvailable`). AUCUN euro ici (ADR 0007, 0028).
@@ -15,6 +15,7 @@ export function MemberOrderBlock({ restaurantId, primaryColor }: { restaurantId:
         <p className="text-[15px] leading-snug text-ink-muted">Chaque commande retirée te rapporte des points. Tu paies au comptoir.</p>
       </div>
       <Link href={`/commander/${restaurantId}?depuis=app`} className={`${primary} w-full`}>Commander</Link>
+      <Link href={`/commander/${restaurantId}/mes-commandes`} className={`${accentLink} self-start`}>Mes commandes à venir</Link>
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { SiteOrdersUnavailableError } from "./service";
 
 type Row = {
   id: string; status: string; created_at: string; ready_at: string | null; total_cents: number; lines: unknown;
-  member_id?: string | null; pickup_at?: string | null; kitchen_at?: string | null;
+  member_id?: string | null; pickup_at?: string | null; kitchen_at?: string | null; cancelled_by?: string | null;
 };
 
 const COLUMNS = "id, status, created_at, ready_at, total_cents, lines";
@@ -32,15 +32,17 @@ export async function loadWeeklyReport(restaurantId: string, now: Date = new Dat
   try {
     let linked = true;
     let planned = true;
+    let by = true;
     let rows: Row[] | null = null;
     while (rows === null) {
-      const columns = [COLUMNS, ...(linked ? ["member_id"] : []), ...(planned ? ["pickup_at, kitchen_at"] : [])].join(", ");
+      const columns = [COLUMNS, ...(linked ? ["member_id"] : []), ...(by ? ["cancelled_by"] : []), ...(planned ? ["pickup_at, kitchen_at"] : [])].join(", ");
       try {
         rows = await readOrders(columns, planned);
       } catch (e) {
         // Une migration absente : le rapport sort quand même, sans ce qu'elle apporte (fail-open), et le journal le dit.
         const error = { message: e instanceof Error ? e.message : String(e) };
         if (planned && isMissingColumn(error) && /pickup_at|kitchen_at/.test(error.message)) planned = false;
+        else if (by && isMissingColumn(error) && /cancelled_by/.test(error.message)) by = false;
         else if (linked && isMissingColumn(error) && /member_id/.test(error.message)) {
           console.warn("[site-orders] colonne member_id absente (migration 20261120-2000 à appliquer) : rapport sans les nouveaux membres.");
           linked = false;
@@ -60,6 +62,7 @@ export async function loadWeeklyReport(restaurantId: string, now: Date = new Dat
     const orders: ReportOrder[] = rows.map((r) => ({
       id: r.id, status: isOrderStatus(r.status) ? r.status : "recue", createdAt: r.created_at, readyAt: r.ready_at, totalCents: r.total_cents,
       lines: readLines(r.lines), memberId: r.member_id ?? null, pickupAt: r.pickup_at ?? null, kitchenAt: r.kitchen_at ?? null,
+      cancelledBy: r.cancelled_by === "client" ? "client" : r.status === "annulee" ? "restaurant" : null,
     }));
     const joined: ReportMembership[] | null = memberships === null ? null : memberships.map((m) => ({ userId: m.user_id, joinedAt: m.joined_at }));
     return buildWeeklyReport({ orders, refusals: refusals.map((r) => ({ reason: r.reason, createdAt: r.created_at })), memberships: joined, now, planning: planned });

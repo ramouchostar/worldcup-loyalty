@@ -39,6 +39,8 @@ export type SettingsPatch = Partial<{
   /** Les commandes à l'avance (ADR 0109, migration 20261130-1500). */
   planning_off: boolean;
   prep_minutes: number;
+  /** La limite par quart d'heure (ADR 0109 §8, migration 20261202-1500) ; `null` = aucune. */
+  slot_max: number | null;
   confirmed_days: string[];
 }>;
 

@@ -23,6 +23,8 @@ export const WAITING_MINUTES = 10;
 export const READY_FORGOTTEN_MINUTES = 120;
 /** Les refus se comptent sur cette fenêtre glissante (pas « aujourd'hui » : un service finit après minuit). */
 export const REFUSAL_WINDOW_HOURS = 12;
+/** ADR 0109 §8 : une annulation du client se dit jusqu'à l'heure de retrait, et 12 heures au plus. */
+export const CLIENT_CANCEL_WINDOW_HOURS = 12;
 /** À partir de combien de refus de la même famille on prévient. */
 export const REFUSAL_THRESHOLD = 3;
 
@@ -64,7 +66,7 @@ const HOURS_DETAIL: Record<HoursCause, string> = {
   sans_horaires: "Google ne donne pas d'horaires pour ton restaurant.",
 };
 
-export type AlertId = "horaires_illisibles" | "jour_ferme" | "retrait_depasse" | "commande_en_attente" | "panne" | "commande_oubliee" | "secours_whatsapp" | "clients_bloques";
+export type AlertId = "horaires_illisibles" | "jour_ferme" | "retrait_depasse" | "commande_en_attente" | "panne" | "commande_oubliee" | "secours_whatsapp" | "clients_bloques" | "annulee_client";
 
 export type NinaAlert = {
   id: AlertId;
@@ -140,6 +142,23 @@ export function computeAlerts({ orders, refusals, now, hours, closed = [] }: Ale
       detail: `${list.slice(0, 3).map((o) => `${reach(o)}, pour ${pickupWhen(o.pickupAt!, at)}`).join(" ; ")}${list.length > 3 ? ` et ${list.length - 3} autres` : ""}. Si tu ne peux pas ${one ? "la" : "les"} servir, appelle ${one ? "le client" : "les clients"} puis annule.`,
       signature: list.map((o) => o.id).sort().join(","),
       ...call(list[0]),
+    });
+  }
+
+  // ADR 0109 §8 — le client a annulé : la cuisine ne prépare rien. Dite jusqu'à l'heure de retrait (12 h au plus).
+  const cancelledByClient = orders
+    .filter((o) => o.status === "annulee" && o.cancelledBy === "client" && isPlanned(o) && Date.parse(o.pickupAt!) > now
+      && o.cancelledAt !== null && now - Date.parse(o.cancelledAt) < CLIENT_CANCEL_WINDOW_HOURS * 3600 * 1000)
+    .sort(byPickup);
+  if (cancelledByClient.length > 0) {
+    const one = cancelledByClient.length === 1;
+    const at = new Date(now);
+    out.push({
+      id: "annulee_client",
+      tone: "warn",
+      title: one ? "Un client a annulé sa commande à l'avance : ne prépare rien" : `${cancelledByClient.length} clients ont annulé leur commande à l'avance : ne prépare rien`,
+      detail: `${cancelledByClient.slice(0, 3).map((o) => `N° ${o.number} (${o.firstName}), pour ${pickupWhen(o.pickupAt!, at)} : ${o.lines.map((l) => `${l.qty}× ${l.name}`).join(", ")}`).join(" ; ")}${cancelledByClient.length > 3 ? ` et ${cancelledByClient.length - 3} autres` : ""}.`,
+      signature: cancelledByClient.map((o) => o.id).sort().join(","),
     });
   }
 

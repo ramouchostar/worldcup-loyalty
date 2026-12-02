@@ -37,6 +37,8 @@ export type ReportOrder = {
   /** Commande planifiée (ADR 0109) : le retrait demandé et le lancement en cuisine. */
   pickupAt?: string | null;
   kitchenAt?: string | null;
+  /** Qui a annulé (ADR 0109 §8) ; absent = l'existant, lu comme le restaurant. */
+  cancelledBy?: "client" | "restaurant" | null;
 };
 export type ReportRefusal = { reason: string; createdAt: string };
 export type ReportMembership = { userId: string; joinedAt: string };
@@ -61,6 +63,8 @@ export type WeeklyReport = {
   received: number;
   pickedUp: number;
   cancelled: number;
+  /** Dont annulées par le client (ADR 0109 §8) : ce n'est pas un problème du restaurant. */
+  cancelledByClient: number;
   /** Le total des seules commandes retirées (payées au comptoir). */
   pickedUpCents: number;
   newMembers: number | null;
@@ -188,6 +192,7 @@ export function buildWeeklyReport({ orders, refusals, memberships, now, planning
     received: received.length,
     pickedUp: pickedUp.length,
     cancelled: received.length - kept.length,
+    cancelledByClient: received.filter((o) => o.status === "annulee" && o.cancelledBy === "client").length,
     pickedUpCents: pickedUp.reduce((n, o) => n + o.totalCents, 0),
     newMembers: memberships === null ? null : newMembersFrom(sent, memberships),
     avgReadyMinutes: delays.length === 0 ? null : Math.round(delays.reduce((a, b) => a + b, 0) / delays.length),

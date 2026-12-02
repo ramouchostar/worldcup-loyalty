@@ -8,6 +8,7 @@ import { usesOwnHours } from "@/lib/site-orders/hours-source";
 import { readPageSettings } from "@/lib/site-orders/page-settings-db";
 import { PLANNING_NOT_READY } from "@/lib/site-orders/planning";
 import { readPlanning } from "@/lib/site-orders/planning-db";
+import { withFullSlots } from "@/lib/site-orders/slots";
 
 // ADR 0108 §4, ADR 0109 §3 — ce que l'accueil de l'espace dit du restaurant : ouvert ou fermé (avec l'heure, d'après la
 // source choisie : `lib/site-orders/hours-source.ts`), note et nombre d'avis de la fiche Google. À part du menu pour que la
@@ -52,8 +53,17 @@ export async function GET(req: NextRequest) {
       console.error(`[site-orders-fiche] restaurant=${restaurantId} commandes à l'avance non lues :`, e instanceof Error ? e.message : e);
       return PLANNING_NOT_READY;
     });
-    const view = ficheView(read, now, settings, planning);
+    let view = ficheView(read, now, settings, planning);
     const db = supabaseOrdersDb();
+    // ADR 0109 §8 : une limite par créneau est réglée : la page ne montre plus un créneau plein. Une lecture de NOTRE base, aucun
+    // appel Google. Si elle échoue, la page propose tout et le serveur refusera un créneau plein à l'envoi.
+    if (view.plan?.slotMax && db.slotCounts) {
+      try {
+        view = { ...view, plan: withFullSlots(view.plan, await db.slotCounts(restaurantId, now.toISOString())) };
+      } catch (e) {
+        console.error(`[site-orders-fiche] restaurant=${restaurantId} créneaux pris non lus :`, e instanceof Error ? e.message : e);
+      }
+    }
     await db.recordRefusal(restaurantId, viewReason(read, view));
     if (req.nextUrl.searchParams.get("depuis") === "app") await db.recordRefusal(restaurantId, APP_ENTRY_REASON);
     return NextResponse.json(view, { headers: { "Cache-Control": "no-store" } });

@@ -23,6 +23,7 @@ export function PlanningView({ restaurantId }: { restaurantId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [prep, setPrep] = useState(20);
+  const [slot, setSlot] = useState<string>("");
   const [day, setDay] = useState("");
   const hoursPage = `/admin/${restaurantId}/commandes-du-site/infos/horaires`;
 
@@ -33,6 +34,7 @@ export function PlanningView({ restaurantId }: { restaurantId: string }) {
       if (!res.ok || !data?.holidays) { setLoadError(data?.error ?? "Tes réglages n'ont pas pu être lus."); return; }
       setView(data);
       setPrep(data.prepMinutes);
+      setSlot(data.slotMax ? String(data.slotMax) : "");
       setLoadError(null);
     } catch {
       setLoadError("Tes réglages n'ont pas pu être lus. Vérifie ta connexion.");
@@ -106,6 +108,25 @@ export function PlanningView({ restaurantId }: { restaurantId: string }) {
           <button type="submit" disabled={busy || prep === view.prepMinutes} className={`${ghostButton} w-full`}>Enregistrer le temps de préparation</button>
         </form>
       </Card>
+
+      {view.slotReady && (
+        <Card padding="p-4">
+          <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); const max = slot === "" ? null : Number(slot); void put({ action: "slot", max }, max === null ? "Enregistré : plus de limite par créneau." : `Enregistré : ${max} commande${max > 1 ? "s" : ""} par quart d'heure.`); }}>
+            <label htmlFor="pl-slot" className="block text-[17px] font-semibold text-ink">Commandes par créneau</label>
+            <p id="pl-slot-aide" className="text-[13px] text-ink-muted">Combien de commandes à l&apos;avance tu acceptes pour un même quart d&apos;heure de retrait. Quand c&apos;est plein, le créneau disparaît de ta page.</p>
+            <select id="pl-slot" aria-describedby="pl-slot-aide" disabled={busy} value={slot} onChange={(e) => { setSlot(e.target.value); setSaved(null); }} className={textField}>
+              <option value="">Pas de limite</option>
+              {view.slotChoices.map((n) => <option key={n} value={n}>{n} commande{n > 1 ? "s" : ""}</option>)}
+            </select>
+            <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-muted">
+              <li>Seules les commandes à l&apos;avance comptent, pas celles « dès que possible ».</li>
+              <li>Une commande annulée libère sa place.</li>
+              <li>Si tu baisses la limite, les commandes déjà prises restent : le créneau est seulement montré plein.</li>
+            </ul>
+            <button type="submit" disabled={busy || slot === (view.slotMax ? String(view.slotMax) : "")} className={`${ghostButton} w-full`}>Enregistrer la limite</button>
+          </form>
+        </Card>
+      )}
 
       <Card padding="p-4">
         <h2 className="text-[17px] font-semibold text-ink">Jours fériés</h2>

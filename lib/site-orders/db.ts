@@ -11,7 +11,9 @@ import { decideForOrder, decideHours, usesOwnHours } from "./hours-source";
 import { readPageSettings } from "./page-settings-db";
 import { planPickup } from "./planning";
 import { readPlanning } from "./planning-db";
-import { PLANNED_LIMIT_ERROR, consoleReads } from "./queries";
+import { PLANNED_LIMIT_ERROR, SLOT_FULL_ERROR, consoleReads } from "./queries";
+import { slotCounts } from "./slots";
+import type { ClientCancelDb, MineRow } from "./client-cancel";
 import type { CatalogItem, OrderStatus } from "./order";
 import { SiteOrdersUnavailableError, type NewOrderRow, type OrderRow, type OrdersDb } from "./service";
 
@@ -50,6 +52,27 @@ export function supabaseOrdersDb(): OrdersDb {
         .gt("pickup_at", sinceIso);
       if (error) throw fail("commandes à venir", error);
       return count ?? 0;
+    },
+    async countSlot(restaurantId, pickupAt) {
+      const { count, error } = await admin
+        .from("site_orders")
+        .select("id", { count: "exact", head: true })
+        .eq("restaurant_id", restaurantId)
+        .eq("pickup_at", pickupAt)
+        .neq("status", "annulee");
+      if (error) throw fail("commandes du créneau", error);
+      return count ?? 0;
+    },
+    async slotCounts(restaurantId, fromIso) {
+      const { data, error } = await admin
+        .from("site_orders")
+        .select("pickup_at, status")
+        .eq("restaurant_id", restaurantId)
+        .neq("status", "annulee")
+        .gte("pickup_at", fromIso)
+        .limit(2000);
+      if (error) throw fail("créneaux pris", error);
+      return slotCounts((data ?? []) as { pickup_at: string | null; status: string }[]);
     },
     async liveOffers(restaurantId, now) {
       try {
@@ -105,6 +128,7 @@ export function supabaseOrdersDb(): OrdersDb {
       if (error) {
         if (isMissingSiteTable(error)) throw new SiteOrdersUnavailableError();
         if ((error.message ?? "").includes(PLANNED_LIMIT_ERROR)) return { ok: false as const, conflict: false as const, limit: true as const };
+        if ((error.message ?? "").includes(SLOT_FULL_ERROR)) return { ok: false as const, conflict: false as const, slotFull: true as const };
         if (error.code === "23505") return { ok: false as const, conflict: true as const };
         throw fail("écriture", error);
       }
@@ -155,6 +179,52 @@ export function supabaseOrdersDb(): OrdersDb {
       }
       const s = (data as { status?: string } | null)?.status;
       return s === "recue" || s === "prete" || s === "retiree" || s === "annulee" ? s : null;
+    },
+  };
+}
+
+/** ADR 0109 §8 — l'annulation par le client et « Mes commandes à venir » (service role : le compte est vérifié par la route). */
+export function supabaseClientCancelDb(): ClientCancelDb {
+  const admin = createAdminClient();
+  const fail = (what: string, error: { message: string }) => new Error(`site_orders (${what}) : ${error.message}`);
+  return {
+    async find(restaurantId, id) {
+      const { data, error } = await admin.from("site_orders").select("id, member_id, status, pickup_at, kitchen_at").eq("id", id).eq("restaurant_id", restaurantId).maybeSingle();
+      if (error) {
+        if (isMissingSiteTable(error)) throw new SiteOrdersUnavailableError();
+        throw fail("lecture", error);
+      }
+      return (data as (MineRow & { id: string }) | null) ?? null;
+    },
+    async cancel(restaurantId, id, memberId, nowIso) {
+      const { data, error } = await admin
+        .from("site_orders")
+        .update({ status: "annulee", cancelled_at: nowIso, cancelled_by: "client" })
+        .eq("id", id).eq("restaurant_id", restaurantId).eq("member_id", memberId)
+        .eq("status", "recue")
+        .not("pickup_at", "is", null)
+        .gt("kitchen_at", nowIso)
+        .select("id");
+      if (error) {
+        if (isMissingSiteTable(error)) throw new SiteOrdersUnavailableError();
+        throw fail("annulation", error);
+      }
+      return (data ?? []).length > 0;
+    },
+    async listOpen(restaurantId, memberId, sinceIso) {
+      const { data, error } = await admin
+        .from("site_orders")
+        .select("id, number, lines, status, created_at, member_id, pickup_at, kitchen_at")
+        .eq("restaurant_id", restaurantId).eq("member_id", memberId)
+        .in("status", ["recue", "prete"])
+        .gt("pickup_at", sinceIso)
+        .order("pickup_at", { ascending: true })
+        .limit(10);
+      if (error) {
+        if (isMissingSiteTable(error)) throw new SiteOrdersUnavailableError();
+        throw fail("mes commandes", error);
+      }
+      return (data ?? []) as MineRow[];
     },
   };
 }

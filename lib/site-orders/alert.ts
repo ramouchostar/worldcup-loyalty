@@ -34,6 +34,8 @@ export type AlertState = {
   launched: ReadonlySet<string>;
   /** Les commandes planifiées arrivées pendant que la page était ouverte, pas encore acquittées : un bandeau, rien à préparer. */
   announced: readonly string[];
+  /** Les commandes annulées par le client déjà vues par cette page (ADR 0109 §8) : une annulation nouvelle sonne une fois. */
+  cancelledSeen?: ReadonlySet<string>;
 };
 
 export const initialAlert = (): AlertState => ({ seen: null, waiting: [], rings: 0, lastRingAt: null, launched: new Set(), announced: [] });
@@ -52,6 +54,11 @@ export function stepAlert(state: AlertState, orders: readonly OrderView[], now: 
     open.has(o.id) && isPlanned(o) && !upcoming.has(o.id) && !state.launched.has(o.id) && now - Date.parse(o.pickupAt!) < LAUNCH_CATCH_UP_MS);
   const fresh = [...orders.filter((o) => open.has(o.id) && !isPlanned(o) && unseen(o)), ...due];
   const arrivals = orders.filter((o) => upcoming.has(o.id) && unseen(o));
+  // Une annulation du client déjà là à l'ouverture de la page ne sonne pas ; une nouvelle sonne une fois, sans rappel.
+  const cancelledNow = orders.filter((o) => o.status === "annulee" && o.cancelledBy === "client").map((o) => o.id);
+  const knownCancelled = state.cancelledSeen ?? new Set<string>();
+  const newCancelled = first ? [] : cancelledNow.filter((id) => !knownCancelled.has(id));
+  const cancelledSeen = new Set([...knownCancelled, ...cancelledNow]);
 
   const seen = new Set([...(state.seen ?? []), ...orders.map((o) => o.id)]);
   const launched = new Set([...state.launched, ...due.map((o) => o.id)]);
@@ -59,11 +66,11 @@ export function stepAlert(state: AlertState, orders: readonly OrderView[], now: 
   const kept = state.waiting.filter((id) => open.has(id));
   const waiting = [...kept, ...fresh.map((o) => o.id).filter((id) => !kept.includes(id))];
   const announced = [...state.announced.filter((id) => upcoming.has(id)), ...arrivals.map((o) => o.id)];
-  const next = { seen, waiting, launched, announced };
+  const next = { seen, waiting, launched, announced, cancelledSeen };
 
   if (fresh.length > 0) return { state: { ...next, rings: 1, lastRingAt: now }, ring: true, fresh };
   // Une arrivée seule : un son, sans toucher au rappel en cours.
-  const once = arrivals.length > 0;
+  const once = arrivals.length > 0 || newCancelled.length > 0;
   if (waiting.length === 0) return { state: { ...next, rings: 0, lastRingAt: null }, ring: once, fresh };
   const repeat = state.lastRingAt !== null && now - state.lastRingAt >= REPEAT_MS && state.rings < MAX_REPEATS;
   return repeat

@@ -1,6 +1,6 @@
 # ADR 0109 — La commande planifiée : choisir son heure de retrait, même quand le restaurant est fermé
 
-**Statut** : Accepté (2026-11-26) par le porteur (Omar) : maquette et choix conseillés validés (https://claude.ai/artifact/GJmwiP9NYQtaNdeQQhQ5cN) ; Mehdi pas encore consulté. **Construit le 2026-11-30** (§1 à §6, hors impression ; voir §7), **jamais exécuté sur une base, une fiche, une messagerie ni un téléphone réels**. La validation ne tranche pas le point 8 de « Restent ouverts » ni le juridique ; les points 5 à 7 appliquent les défauts recommandés. **Amende** : l'[ADR 0108](0108-l-espace-de-commande-du-restaurant-un-compte-des-points-nina.md) §2 (téléphone facultatif), §4 (fermé = pas de commande), §5 (fenêtre « même repas »), §6 (alertes, rapport) et §7 (numéro, purge) ; l'[ADR 0099](0099-le-site-de-commande-en-option.md) §2 (imprimante hors ligne), §7 (numéro, purge), §9 (aucune heure annoncée) et §10 (carillon) ; l'[ADR 0107](0107-les-tickets-de-cuisine-sortent-sur-l-imprimante-du-restaurant.md) §3, §8 et §10.
+**Statut** : Accepté (2026-11-26) par le porteur (Omar) : maquette et choix conseillés validés (https://claude.ai/artifact/GJmwiP9NYQtaNdeQQhQ5cN) ; Mehdi pas encore consulté. **Construit le 2026-11-30** (§1 à §7, hors impression ; voir §7). **Amendement du 2026-12-02 (§8 : limite par créneau et annulation par le client) : **Accepté par Omar le 2026-12-02, Mehdi pas consulté** (maquette : https://claude.ai/artifact/NUGNC1FymUxXr2pFtrUR2C), construit le 2026-12-02, en relecture**, jamais exécuté sur une base ni un appareil réels ; migration `20261202-1500` à appliquer à la main, **jamais exécuté sur une base, une fiche, une messagerie ni un téléphone réels**. La validation ne tranche pas le point 8 de « Restent ouverts » ni le juridique ; les points 5 à 7 appliquent les défauts recommandés. **Amende** : l'[ADR 0108](0108-l-espace-de-commande-du-restaurant-un-compte-des-points-nina.md) §2 (téléphone facultatif), §4 (fermé = pas de commande), §5 (fenêtre « même repas »), §6 (alertes, rapport) et §7 (numéro, purge) ; l'[ADR 0099](0099-le-site-de-commande-en-option.md) §2 (imprimante hors ligne), §7 (numéro, purge), §9 (aucune heure annoncée) et §10 (carillon) ; l'[ADR 0107](0107-les-tickets-de-cuisine-sortent-sur-l-imprimante-du-restaurant.md) §3, §8 et §10.
 
 ## Contexte
 
@@ -83,7 +83,38 @@ Sans correction des points, une commande passée deux jours à l'avance serait m
 - **Carillon** : une planifiée déjà lancée à l'ouverture de la page sonne (même après un « J'ai vu » d'avant le rechargement), jusqu'à deux heures après son heure.
 - **E-mail** : au propriétaire de l'établissement (`site_order_planned`), **sans prénom ni téléphone** du client (une boîte e-mail ne se purge pas). Un échec se compte (`email_planifiee_echec`, `email_planifiee_sans_adresse`) et ne change rien à la commande.
 - **Réglages** : écran « Commandes à l'avance » (`/admin/<id>/commandes-du-site/avance`), gérant et manager, les droits de « Infos de ma page » : couper, temps de préparation (5 à 180 minutes, 20 par défaut), jours fériés, fermer un jour. Alertes et cartes visibles de tout siège ; la question des jours fériés réservée au gérant et au manager.
-- **Pas encore** : l'impression et le bandeau d'imprimante du §6, une limite par créneau, l'annulation par le client.
+- **Pas encore** : l'impression et le bandeau d'imprimante du §6 ; la limite par créneau et l'annulation par le client sont proposées au §8.
+
+### 8. Amendement du 2026-12-02 : une limite par créneau, et l'annulation par le client
+
+Deux compléments, demandés par le porteur, maquette validée par lui. Construits le 2026-12-02 ; ce qui reste est en fin de section.
+
+**8.1 Limite par créneau**
+
+- Le gérant ou le manager fixe, sur « Commandes à l'avance », **combien de commandes planifiées** il accepte **pour un même quart d'heure de retrait** (`site_page_settings.slot_max`, 1 à 50). **Pas de limite par défaut** (vide) : le point 6 de « Restent ouverts » reste vrai tant que personne ne règle.
+- Ce qui compte : les commandes **planifiées** de ce créneau qui ne sont pas annulées (reçue, prête ou retirée). Une commande « dès que possible » ne compte pas : elle n'a pas de créneau. Une annulation, par le client ou le restaurant, **libère la place**.
+- **Même règle trois fois** : la page ne montre plus un créneau plein (une ligne dit qu'il y en a, pour ne pas laisser croire à une panne) ; le serveur refuse l'envoi (409 `creneau_complet`, le panier reste, la page propose d'autres heures) ; un **déclencheur en base** le garde pour deux envois au même instant (verrou par restaurant et créneau, comme la limite de deux commandes par compte). Les décomptes viennent d'une lecture de la base, **aucun appel Places de plus**.
+- Tous les créneaux pleins : message à part (« Tous les créneaux sont pris »), jamais « fermé ».
+- Baisser la limite **ne touche pas** les commandes déjà prises : le créneau est seulement montré plein. La console montre « 2 sur 3 » à côté de l'heure d'un créneau quand une limite est réglée.
+- Sans la migration, aucune limite n'est proposée ni appliquée (fail-open, comme la planification).
+
+**8.2 Annulation par le client**
+
+- Un membre **connecté** annule **sa** commande **planifiée** depuis « Mes commandes à venir » (`/commander/<id>/mes-commandes`, lien depuis le bloc « Commander à emporter » et la confirmation), **tant que la commande est « reçue » et que l'heure de lancement en cuisine (`kitchen_at`, « En cuisine à ») n'est pas arrivée**. Passé ce moment, ou si le restaurant l'a déjà passée à « prête » : plus de bouton, la page donne le téléphone du restaurant. Une commande « dès que possible » ne s'annule pas par la page : la cuisine la prépare tout de suite.
+- Le compte vient de la session, jamais du corps de la demande ; la commande d'un autre compte répond « introuvable ». Le changement d'état est **atomique** (« reçue » et lancement pas encore arrivé, dans la même requête) : un clic au même instant que « prête » ou que le lancement ne gagne jamais contre la cuisine.
+- Confirmation en deux temps sur la page (pas de boîte du navigateur) ; une annulation est définitive.
+- En base : `site_orders.cancelled_by` (`client` ou `restaurant`, vide pour l'existant), posé avec `cancelled_at`. **Prénom et téléphone ne bougent pas** : la purge reste celle de l'heure de retrait (ADR 0099 §7) ; le restaurant garde de quoi comprendre ce qui s'est passé.
+- **Points : jamais** sur une commande annulée. Déjà vrai (le crédit exige « retirée », et une annulée ne change plus d'état) ; un test et une mesure le gardent.
+- La place libérée redonne au client une des deux commandes planifiées en cours (§4) et libère le créneau (§8.1).
+- **Console** : alerte « Annulée par le client » (numéro, heure de retrait, plats : ne prépare rien), visible jusqu'à l'heure de retrait ou 12 h, un son, « J'ai vu » comme les autres alertes ; la carte passe en « Annulée par le client » avec l'heure de l'annulation, hors de « À préparer » et de « Planifiées ». Le rapport sépare « annulées par le client » et « annulées par le restaurant » (seules ces dernières disent un problème).
+- **Pas d'e-mail au restaurant** (décision proposée, à confirmer par Omar). L'e-mail du §6 existe parce qu'une commande de nuit ne sonne nulle part ; une annulation avant le lancement ne demande aucun geste de la cuisine, qui ne voit plus la commande dans « À préparer », et l'alerte de la console suffit. Un deuxième message par commande ajouterait du bruit sans rien qu'on puisse défaire. Si Omar le veut : même gabarit, sans donnée du client, journalisé par `dispatch`.
+- Sans la migration, le bouton n'est pas proposé (la page dit d'appeler).
+
+**Pas encore (volontairement, hors de ce chantier)** : le lien « Mes commandes à venir » depuis la confirmation d'envoi, la ligne « des créneaux sont complets » et le message « Tous les créneaux sont pris » sur la page de commande (ils touchent `components/commander/OrderApp.tsx` ; la réponse de la page porte déjà `full` et `hiddenFull`, il reste à les afficher ; en attendant, un client qui n'a plus de créneau voit la page sans heure à choisir) ; la connexion renvoie à l'accueil, pas à « Mes commandes à venir » (pas de paramètre de retour sur `/login`).
+
+**Trace (ADR 0065)** : part des planifiées annulées par le client (au-delà d'une sur cinq, l'horizon est trop long ou le téléphone suffisait) ; délai entre l'annulation et le lancement (annulations dans les 30 dernières minutes = places perdues) ; refus `creneau_complet` et `cuisine_commencee` ; créneaux qui atteignent la limite ; **points crédités sur une commande annulée = 0** ; comptes qui annulent plus de trois fois en sept jours. Requêtes dans `docs/mesures/suivi-commande-planifiee.sql`.
+
+**Échos** : `lib/site-orders/planning.ts` (`slotDays`, `findSlot`), `service.ts` (`checkPickup`, nouveau motif), `db.ts` (insert, transition), `order.ts` (`RefusalCode`, états), `nina-alerts.ts` et `alert.ts`, `report.ts` (`annulee`), `planning-console.ts` et `PlanningView.tsx`, `SiteOrdersBoard.tsx` (carte), `MemberOrderBlock.tsx` ; le lien depuis la confirmation de `OrderApp.tsx` est à raccorder **hors de ce chantier** (une autre session y travaille) ; les textes « Le client change ou annule en appelant » (§4) ; l'e-mail `site_order_planned` ; ADR 0099 §7 (purge) ; une migration nouvelle, jamais une modification de `20261130-1500`.
 
 ## Conséquences
 
@@ -128,6 +159,6 @@ Les seuils sont des défauts à recalibrer. Les requêtes partent avec le code :
 3. ~~Jours fériés.~~ **Tranché le 2026-11-26** : fermés tant que le gérant (ou les horaires exceptionnels de la fiche) ne confirme pas l'ouverture.
 4. ~~Prévenir le restaurant.~~ **Tranché le 2026-11-26** : e-mail à chaque commande planifiée, puis carillon au lancement. Reste vrai : personne n'est prévenu si l'e-mail n'est pas lu et la console fermée.
 5. **Créneaux.** Recommandé : délai de préparation de 20 minutes par défaut, quarts d'heure, dernier retrait 15 minutes avant la fermeture ; à demander à chaque pilote. **Construit ainsi le 2026-11-30**, délai réglable par le restaurant.
-6. **Trop de commandes au même créneau.** Recommandé : pas de limite au départ, mesurer. **Construit ainsi le 2026-11-30.**
-7. **Annulation par le client.** Recommandé : par téléphone au début, bouton plus tard. **Construit ainsi le 2026-11-30.**
+6. **Trop de commandes au même créneau.** Recommandé : pas de limite au départ, mesurer. **Construit ainsi le 2026-11-30 ; le §8 ajoute la limite réglable, sans limite par défaut.**
+7. **Annulation par le client.** Recommandé : par téléphone au début, bouton plus tard. **Construit ainsi le 2026-11-30 ; le §8 propose le bouton, avant l'heure de lancement seulement.**
 8. **Caisse certifiée et conditions** : une commande prise à l'avance change-t-elle la réponse ? À poser au comptable et au juriste avec les questions des ADR 0099 et 0108.
