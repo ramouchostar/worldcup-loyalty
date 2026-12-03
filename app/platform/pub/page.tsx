@@ -4,7 +4,8 @@ import { createServerSupabaseClient } from "@/lib/supabase";
 import { loadPlatformPub, metaIdentities } from "@/lib/ads/platform";
 import { formatEur } from "@/lib/ads/money";
 import { todayBrussels } from "@/lib/ads/sync";
-import { AttachForm, ConfirmPayment, IdentityForm, InvoiceForm, LaunchControls, PrepareButton, SyncNow } from "./PubPlatformControls";
+import { remindersByNotice } from "@/lib/ads/payment-reminder-run";
+import { AttachForm, ConfirmPayment, IdentityForm, InvoiceForm, LaunchControls, PrepareButton, RemindPayment, SyncNow } from "./PubPlatformControls";
 
 export const metadata = { title: "Pub — Plateforme" };
 export const dynamic = "force-dynamic";
@@ -34,6 +35,7 @@ export default async function PlatformPubPage() {
   }
   const t = d.trace;
   const today = todayBrussels();
+  const reminders = await remindersByNotice(d.notices.map((n) => n.id));
   const tiles: { value: string; label: string; tone?: "warn" | "bad" | "good" }[] = [
     { value: String(t.toConfirm), label: "virement(s) à confirmer", tone: t.paymentsLate ? "warn" : undefined },
     { value: String(t.toLaunch), label: "campagne(s) à lancer" },
@@ -84,6 +86,7 @@ export default async function PlatformPubPage() {
                 {n.kind === "recharge" ? "Complément" : n.objective} · budget {formatEur(n.budgetCents)} + frais {formatEur(n.feeCents)} · demandé le {new Date(n.createdAt).toLocaleDateString("fr-BE")}
               </p>
               <ConfirmPayment noticeId={n.id} expectedEuros={(n.expectedCents / 100).toFixed(2)} today={today} />
+              <RemindPayment noticeId={n.id} reminders={reminderLine(reminders.get(n.id))} />
               <p className="text-xs text-gray-500">→ crédite le budget, prépare la facture, {n.kind === "recharge" ? "relève le plafond chez Meta" : "crée la campagne en pause chez Meta"}.</p>
             </div>
           ))}
@@ -202,4 +205,11 @@ export default async function PlatformPubPage() {
       )}
     </div>
   );
+}
+
+/** « Jamais relancé » / « Relancé 2 fois, dernière le 3 déc. » — relances automatiques (J+2, J+5) et à la main. */
+function reminderLine(r: { count: number; last: string } | undefined): string {
+  if (!r) return "Jamais relancé · relance auto à J+2 et J+5";
+  const last = new Date(r.last).toLocaleDateString("fr-BE", { day: "numeric", month: "short", timeZone: "Europe/Brussels" });
+  return `Relancé ${r.count} fois, dernière le ${last}`;
 }

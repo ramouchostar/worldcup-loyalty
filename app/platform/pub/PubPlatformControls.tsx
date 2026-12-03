@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type ReactNode } from "react";
-import { attachAction, confirmPaymentAction, identityAction, invoiceAction, launchAction, prepareAction, sendBackAction, syncNowAction, type PubActionResult } from "./actions";
+import { attachAction, confirmPaymentAction, remindPaymentAction, identityAction, invoiceAction, launchAction, prepareAction, sendBackAction, syncNowAction, type PubActionResult } from "./actions";
 
 const INPUT = "rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-2.5 py-2 text-sm";
 const DARK = "rounded-lg bg-gray-900 dark:bg-white px-3.5 py-2 text-sm font-semibold text-white dark:text-gray-900 disabled:opacity-50";
@@ -127,6 +127,20 @@ export function SyncNow() {
   return (
     <div className="flex items-center gap-2">
       <button type="button" disabled={pending} className={LIGHT} onClick={() => run(syncNowAction)}>{pending ? "Lecture…" : "Lire Meta maintenant"}</button>
+      {feedback}
+    </div>
+  );
+}
+
+/** Relancer le restaurateur (e-mail + notification console). Le résultat dit ce qui est vraiment parti. */
+export function RemindPayment({ noticeId, reminders }: { noticeId: string; reminders: string }) {
+  const { pending, run, feedback } = useAction();
+  return (
+    <div className="space-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={pending} className={LIGHT} onClick={() => run(() => remindPaymentAction(noticeId))}>{pending ? "Envoi…" : "Relancer"}</button>
+        <span className="text-xs text-gray-500">{reminders}</span>
+      </div>
       {feedback}
     </div>
   );

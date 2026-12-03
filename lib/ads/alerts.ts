@@ -9,14 +9,14 @@ import { pubConfig } from "./config";
 // alerte deux fois le même jour (une relance par jour au plus) ; sans la table, on envoie
 // quand même : un doublon vaut mieux qu'une attente oubliée.
 
-async function alreadySent(kind: string, ref: string, to: string): Promise<boolean> {
+export async function alreadySent(kind: string, ref: string, to: string): Promise<boolean> {
   const day = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Brussels" });
   const { data, error } = await createAdminClient().from("ad_alerts").select("id").eq("kind", kind).eq("ref", ref).eq("day", day).eq("sent_to", to).limit(1);
   if (error) return false;
   return (data ?? []).length > 0;
 }
 
-async function remember(kind: string, ref: string, to: string, ok: boolean): Promise<void> {
+export async function remember(kind: string, ref: string, to: string, ok: boolean): Promise<void> {
   const { error } = await createAdminClient().from("ad_alerts").insert({ kind, ref, sent_to: to, ok });
   if (error && error.code !== "23505") console.error("[ads/alerts] ad_alerts:", error.message);
 }
