@@ -47,6 +47,20 @@ touche à aucun argent et ne lance rien chez Meta.
 
 **Amendé le 2026-11-15** par l'[ADR 0104](0104-espace-marketing-et-pub-vers-un-bon.md) : une pub qui porte une offre est une pub « Visites » dont le bouton « Obtenir l'offre » mène à un **bon** Boosteats, scanné en caisse ; le mot clé seul ne se comptait pas.
 
+**Amendé le 2026-12-03** (Mehdi, cas d'un établissement : pub demandée fin novembre, virement jamais arrivé,
+un seul e-mail au restaurateur puis douze jours de silence de son côté — seule la plateforme
+était alertée à J+7) : **un virement attendu se relance**. Le restaurateur reçoit un e-mail et
+une notification console (celui qui a demandé et le propriétaire) à **J+2 puis J+5**, jamais
+deux relances à moins de 2 jours d'écart, jamais deux le même jour, rien au-delà (Mehdi
+décide : relancer encore, ou annuler). Cron `/api/cron/pub-payment-reminders` (9 h UTC) ;
+bouton **« Relancer »** sur `/platform/pub`, qui dit ce qui est vraiment parti (e-mail, nombre
+d'appareils) ; une relance à la main compte dans les deux. **Dates passées** (premier jour de
+la pub dépassé) : la relance ne réclame pas le virement, elle demande « Tu veux toujours ta
+pub ? » et invite à répondre pour caler de nouvelles dates ; rien n'est annulé (décision de
+Mehdi, 2026-12-03). Logique `lib/ads/payment-reminder.ts` (testée), envoi
+`payment-reminder-run.ts` ; clé `pub_payment_reminder` au journal (une ligne « aucun
+appareil » est écrite aussi : c'est elle qui dit si la notification atteint quelqu'un).
+
 ## Contexte
 
 Le 2026-10-17, la chaîne Meta est en place et vérifiée par l'API : application, System User
