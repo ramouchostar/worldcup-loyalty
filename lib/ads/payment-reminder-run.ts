@@ -9,7 +9,7 @@ import { alertPlatform, alreadySent, remember } from "./alerts";
 import { pubConfig } from "./config";
 import { OBJECTIVE_RESULT, type Objective } from "./objectives";
 import { todayBrussels } from "./sync";
-import { dueReminderStep, reminderText } from "./payment-reminder";
+import { dueReminderStep, reminderText, supersededBy } from "./payment-reminder";
 
 // ADR 0086 §2 amendé (2026-12-03) — envoi de la relance d'un virement attendu (logique pure :
 // ./payment-reminder.ts). Un e-mail à celui qui a demandé la pub (sinon au propriétaire) et une
@@ -62,6 +62,13 @@ export async function sendPaymentReminder(noticeId: string, step: number | null,
   if (!req || !rest) return fail("Demande ou établissement introuvable.", n.restaurant_id);
   if (req.status === "annulee") return fail("Cette demande est annulée.", n.restaurant_id);
   if (n.kind === "initial" && req.status !== "paiement_attendu") return fail("Cette demande n'attend plus de virement.", n.restaurant_id);
+  if (n.kind === "initial") {
+    const all = await db.from("ad_requests").select("id, seq, status, created_at").eq("restaurant_id", n.restaurant_id);
+    const rows = (all.data ?? []) as { id: string; seq: number; status: string; created_at: string }[];
+    const mine = rows.find((r) => r.id === req.id);
+    const by = mine ? supersededBy({ id: mine.id, createdAt: mine.created_at }, rows.map((r) => ({ id: r.id, seq: r.seq, status: r.status, createdAt: r.created_at }))) : null;
+    if (by !== null) return fail(`Remplacée par la demande n°${by} : aucune relance. Annule-la si elle ne sert plus.`, n.restaurant_id);
+  }
 
   const payment = pubConfig().payment;
   const text = reminderText({
@@ -141,7 +148,8 @@ export async function runPaymentReminders(now: Date = new Date()): Promise<Remin
     if (!step) continue;
     const out = await sendPaymentReminder(n.id, step, now);
     // « Plus de virement attendu » (annulée, déjà payée) n'est pas un envoi : on ne le liste pas.
-    if (out.email !== "non_envoye" || /PUB_PAYMENT/.test(out.error ?? "")) report.sent.push(out);
+    // Une demande remplacée l'est, pour que le journal du cron dise pourquoi elle se tait.
+    if (out.email !== "non_envoye" || /PUB_PAYMENT|Remplacée/.test(out.error ?? "")) report.sent.push(out);
   }
   return report;
 }
