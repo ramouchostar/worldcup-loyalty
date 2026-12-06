@@ -1,3 +1,4 @@
+import { supersededBy as supersededByOf } from "./payment-reminder";
 import { createAdminClient } from "../supabase";
 import { isMissingTable } from "../funnel";
 import { pubConfig } from "./config";
@@ -30,7 +31,7 @@ export type PlatformPub = {
     medianPaidToLaunchHours: number | null;
     lastRun: { at: string; ok: boolean | null; read: number; errors: number } | null;
   };
-  notices: { id: string; restaurantName: string; clientCode: string | null; kind: string; ref: string; budgetCents: number; feeCents: number; expectedCents: number; createdAt: string; requestStatus: string; objective: string }[];
+  notices: { id: string; restaurantName: string; clientCode: string | null; kind: string; ref: string; budgetCents: number; feeCents: number; expectedCents: number; createdAt: string; requestStatus: string; objective: string; seq: number | null; startsOn: string | null; endsOn: string | null; supersededBy: number | null }[];
   toLaunch: { requestId: string; restaurantName: string; campaignName: string | null; objective: string; startsOn: string | null; endsOn: string | null; radiusKm: number | null; dailyCents: number | null; capCents: number | null; paidCents: number; adText: string | null; offer: string | null; voucherPath: string | null; preview: string | null; status: string; adStatus: string | null }[];
   stuck: { requestId: string; restaurantName: string; status: string; objective: string }[];
   invoices: { id: string; restaurantName: string; clientCode: string | null; legalName: string | null; vat: string | null; address: string | null; budgetCents: number; feeCents: number; vatCents: number; expectedCents: number; receivedCents: number | null; receivedOn: string | null; ref: string; confirmedAt: string }[];
@@ -63,7 +64,7 @@ export async function loadPlatformPub(): Promise<PlatformPub | { ok: false }> {
     return { ok: false };
   }
 
-  type Req = { id: string; restaurant_id: string; seq: number; objective: string; status: string; starts_on: string | null; ends_on: string | null; budget_cents: number; targeting: { radiusKm?: number } | null; ad_text: string | null; paid_at: string | null; launched_at: string | null; offer_text?: string | null; offer_keyword?: string | null; offer_from?: string | null; offer_to?: string | null; estimate?: { kind: string; lo: number; hi: number } | null };
+  type Req = { id: string; restaurant_id: string; seq: number; created_at: string; objective: string; status: string; starts_on: string | null; ends_on: string | null; budget_cents: number; targeting: { radiusKm?: number } | null; ad_text: string | null; paid_at: string | null; launched_at: string | null; offer_text?: string | null; offer_keyword?: string | null; offer_from?: string | null; offer_to?: string | null; estimate?: { kind: string; lo: number; hi: number } | null };
   type Notice = { id: string; request_id: string; restaurant_id: string; kind: string; budget_cents: number; fee_cents: number; vat_cents: number; expected_cents: number; structured_ref: string; received_cents: number | null; received_on: string | null; confirmed_at: string | null; invoice_number: string | null; created_at: string };
   type Camp = { id: string; name: string; restaurant_id: string | null; request_id: string | null; status: string | null; effective_status: string | null; spend_cap_cents: number | null; attach_problem: string | null; warnings: string[]; ad_external_id: string | null; ad_status: string | null; lifetime?: { reach: number; impressions: number; clicks: number } | null };
 
@@ -141,7 +142,9 @@ export async function loadPlatformPub(): Promise<PlatformPub | { ok: false }> {
     },
     notices: open.map((n) => {
       const r = reqById.get(n.request_id);
-      return { id: n.id, restaurantName: nameOf(n.restaurant_id), clientCode: restName.get(n.restaurant_id)?.client_code ?? null, kind: n.kind, ref: n.structured_ref, budgetCents: n.budget_cents, feeCents: n.fee_cents, expectedCents: n.expected_cents, createdAt: n.created_at, requestStatus: r?.status ?? "?", objective: label(r?.objective ?? "") };
+      // ADR 0086 §2 (2026-12-03) : une demande refaite rend l'ancienne muette (plus de relance).
+      const supersededBy = r && n.kind === "initial" ? supersededByOf({ id: r.id, createdAt: r.created_at }, R.filter((o) => o.restaurant_id === r.restaurant_id).map((o) => ({ id: o.id, seq: o.seq, status: o.status, createdAt: o.created_at }))) : null;
+      return { id: n.id, restaurantName: nameOf(n.restaurant_id), clientCode: restName.get(n.restaurant_id)?.client_code ?? null, kind: n.kind, ref: n.structured_ref, budgetCents: n.budget_cents, feeCents: n.fee_cents, expectedCents: n.expected_cents, createdAt: n.created_at, requestStatus: r?.status ?? "?", objective: label(r?.objective ?? ""), seq: r?.seq ?? null, startsOn: r?.starts_on ?? null, endsOn: r?.ends_on ?? null, supersededBy };
     }),
     toLaunch,
     stuck: R.filter((r) => r.status === "payee" || r.status === "a_corriger").map((r) => ({ requestId: r.id, restaurantName: nameOf(r.restaurant_id), status: r.status, objective: label(r.objective) })),

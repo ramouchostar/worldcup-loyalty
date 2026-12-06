@@ -83,10 +83,14 @@ export default async function PlatformPubPage() {
               <div className="flex justify-between text-sm"><strong>{n.clientCode} · {n.restaurantName}</strong><span className="tabular-nums">{formatEur(n.expectedCents)}</span></div>
               <p className="font-mono text-sm">{n.ref}</p>
               <p className="text-xs text-gray-500">
-                {n.kind === "recharge" ? "Complément" : n.objective} · budget {formatEur(n.budgetCents)} + frais {formatEur(n.feeCents)} · demandé le {new Date(n.createdAt).toLocaleDateString("fr-BE")}
+                {n.seq !== null ? `n°${n.seq} · ` : ""}{n.kind === "recharge" ? "Complément" : n.objective}{n.startsOn && n.kind !== "recharge" ? ` · ${n.startsOn.slice(8, 10)}/${n.startsOn.slice(5, 7)} → ${(n.endsOn ?? "").slice(8, 10)}/${(n.endsOn ?? "").slice(5, 7)}` : ""} · budget {formatEur(n.budgetCents)} + frais {formatEur(n.feeCents)} · demandé le {new Date(n.createdAt).toLocaleDateString("fr-BE")}
               </p>
               <ConfirmPayment noticeId={n.id} expectedEuros={(n.expectedCents / 100).toFixed(2)} today={today} />
-              <RemindPayment noticeId={n.id} reminders={reminderLine(reminders.get(n.id))} />
+              {n.supersededBy !== null ? (
+                <p className="text-xs text-amber-700">Remplacée par la demande n°{n.supersededBy} : plus de relance. Le virement de cette demande n&apos;est plus attendu.</p>
+              ) : (
+                <RemindPayment noticeId={n.id} reminders={reminderLine(reminders.get(n.id))} />
+              )}
               <p className="text-xs text-gray-500">→ crédite le budget, prépare la facture, {n.kind === "recharge" ? "relève le plafond chez Meta" : "crée la campagne en pause chez Meta"}.</p>
             </div>
           ))}
