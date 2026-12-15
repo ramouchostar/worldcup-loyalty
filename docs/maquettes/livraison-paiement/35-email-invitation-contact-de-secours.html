@@ -1,0 +1,74 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>E-mail d'invitation du contact de secours</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de l'e-mail d'invitation envoyé à un contact de secours, en version HTML et en version texte brut.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;align-items:center;margin:0 0 8px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.wrap{background:var(--bg-neutral);border-radius:12px;padding:16px 10px}
+.hdr{max-width:560px;margin:0 auto 8px;font-size:12px;color:var(--text-secondary);line-height:1.6}
+.em{max-width:560px;margin:0 auto;background:#fff;color:#1b1f14;font-family:var(--font-sans);border:0.5px solid var(--border-strong)}
+.hd{background:#0C1509;color:#EFF1E4;padding:16px 22px;font-size:15px;font-weight:500}
+.bd{padding:20px 22px;font-size:14px;line-height:1.6}
+.bd h2{font-size:18px;font-weight:500;margin:0 0 6px;color:#1b1f14}
+.sub{font-size:12px;color:#5a604a;margin:14px 0 2px;font-weight:500}
+.bd ul{margin:2px 0 0;padding-left:18px}
+.btn{display:inline-block;background:#6B7C3F;color:#fff;border-radius:6px;padding:11px 20px;font-weight:500;margin:14px 0 4px}
+.ft{padding:14px 22px;font-size:12px;color:#5a604a;background:#f6f7ef;line-height:1.6}
+.tx{max-width:560px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:16px 18px;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+</style>
+<div class="tb"><span class="s">Format :</span><button id="b0" class="on" onclick="f(0)">HTML</button><button id="b1" onclick="f(1)">Texte brut</button></div>
+<div class="wrap">
+<div class="hdr"><b style="font-weight:500">De :</b> Boosteats &lt;equipe@boosteats.be&gt;<br><b style="font-weight:500">À :</b> Jean Dupont &lt;jean@exemple.be&gt;<br><b style="font-weight:500">Objet :</b> Belchicken Kraainem te demande d'être son contact de secours<br><b style="font-weight:500">Répondre à :</b> l'équipe Boosteats</div>
+<div id="v"></div></div>
+<div class="s" style="margin-top:8px">Exemple de maquette : valeurs fictives, aucun e-mail n'est envoyé. L'adresse du lien n'est pas arrêtée. Le destinataire n'a pas de compte : aucun compte n'est créé en acceptant.</div>
+<script>
+var URL='https://www.boosteats.be/secours/jeton-personnel';
+var L=[
+"Belchicken Kraainem te demande d'être son contact de secours",
+"",
+"Bonjour Jean,",
+"",
+"Belchicken Kraainem te propose d'être son contact de secours sur",
+"Boosteats, la plateforme qui l'aide à recevoir des commandes.",
+"",
+"Si le restaurant a un problème grave de paiement et que son gérant",
+"ne répond pas, tu recevras un e-mail pour le prévenir.",
+"",
+"Ce que tu feras",
+"- Lire l'alerte",
+"- Appeler le gérant pour qu'il regarde son téléphone",
+"",
+"Ce que tu ne pourras pas faire",
+"- Entrer dans la console",
+"- Voir des clients ou des montants",
+"- Toucher à un paiement",
+"",
+"Ce que nous gardons",
+"Ton nom et ton adresse e-mail, tant que tu es contact de secours.",
+"",
+"Voir et répondre (lien valable 7 jours) :",
+URL,
+"",
+"Tu ne connais pas ce restaurant ? Ignore ce message : rien ne se",
+"passe et aucun compte n'est créé.",
+"",
+"-- ",
+"Tu reçois ce message parce que Belchicken Kraainem a indiqué ton",
+"adresse. Pour ne plus rien recevoir, réponds « stop »."
+];
+function e(i){return document.getElementById(i)}
+function f(n){e('b0').className=n?'':'on';e('b1').className=n?'on':'';draw(n)}
+function draw(n){
+if(n){e('v').innerHTML='<div class="tx" id="t"></div>';e('t').textContent=L.join('\n');return}
+e('v').innerHTML='<div class="em"><div class="hd">Boosteats</div><div class="bd"><h2>Belchicken Kraainem te demande d\'être son contact de secours</h2><div>Bonjour Jean,</div><div style="margin-top:6px">Belchicken Kraainem te propose d\'être son contact de secours sur Boosteats, la plateforme qui l\'aide à recevoir des commandes. Si le restaurant a un problème grave de paiement et que son gérant ne répond pas, tu recevras un e-mail pour le prévenir.</div>'
++'<div class="sub">Ce que tu feras</div><ul><li>Lire l\'alerte</li><li>Appeler le gérant pour qu\'il regarde son téléphone</li></ul>'
++'<div class="sub">Ce que tu ne pourras pas faire</div><ul><li>Entrer dans la console</li><li>Voir des clients ou des montants</li><li>Toucher à un paiement</li></ul>'
++'<div class="sub">Ce que nous gardons</div><div>Ton nom et ton adresse e-mail, tant que tu es contact de secours.</div>'
++'<span class="btn">Voir et répondre</span><div style="font-size:12px;color:#5a604a">Le lien est valable 7 jours.</div>'
++'<div style="font-size:12px;color:#5a604a;margin-top:10px">Tu ne connais pas ce restaurant ? Ignore ce message : rien ne se passe et aucun compte n\'est créé.</div></div>'
++'<div class="ft">Tu reçois ce message parce que Belchicken Kraainem a indiqué ton adresse. Pour ne plus rien recevoir, réponds « stop ».</div></div>';
+}
+draw(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
