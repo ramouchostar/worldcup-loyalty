@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>maquette_comparaison_semaine_precedente</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la comparaison entre la semaine du 26/11 au 2/12 et la semaine précédente, avec écarts par indicateur, bascule gérant ou manager et cas d'une semaine précédente incomplète.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sim{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th{font-weight:500;text-align:right;color:var(--text-secondary);font-size:12px;padding:6px 6px;border-bottom:0.5px solid var(--border-strong)}
+th:first-child,td:first-child{text-align:left}
+td{padding:9px 6px;border-bottom:0.5px solid var(--border);text-align:right;vertical-align:top}
+td:first-child{text-align:left}
+.up{color:var(--text-success)}.dn{color:var(--text-danger)}.nt{color:var(--text-secondary)}
+.nb{border-radius:var(--radius);padding:10px 12px;font-size:13px;line-height:1.5;background:var(--bg-neutral);margin-bottom:12px}
+.nb.wa{background:var(--bg-warning);color:var(--text-warning)}
+.sect td{font-weight:500;font-size:12px;color:var(--text-secondary);padding-top:14px;border-bottom:0.5px solid var(--border-strong)}
+</style>
+<div class="sim"><span class="s">Voir comme :</span><button class="on" id="g1" onclick="role(1)">Gérant</button><button id="g0" onclick="role(0)">Manager</button><span class="s" style="margin-left:8px">Semaine d'avant :</span><button class="on" id="p1" onclick="part(0)">Complète</button><button id="p0" onclick="part(1)">Incomplète</button></div>
+<div class="s">Commandes du site · Belchicken Kraainem</div>
+<div style="font-size:20px;font-weight:500;margin-bottom:10px">Cette semaine et la semaine d'avant</div>
+<div id="nt"></div>
+<div class="card"><table><colgroup><col style="width:34%"><col style="width:20%"><col style="width:20%"><col style="width:26%"></colgroup>
+<thead><tr><th id="h0">Indicateur</th><th id="h1">26/11 → 2/12</th><th id="h2">19/11 → 25/11</th><th>Écart</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="nb" id="nn"></div>
+<div class="s">Exemple de maquette : valeurs fictives. Un jour non lu n'est jamais compté zéro : quand la semaine d'avant est incomplète, on compare les mêmes jours. Les montants sont réservés au gérant (hypothèse).</div>
+
+<script>
+var G=1,PI=0;
+var M=[
+{s:'Volume'},
+{l:'Commandes reçues',a:168,b:151,u:'',up:1},
+{l:'Commandes remises',a:154,b:138,u:'',up:1},
+{l:'Commandes annulées',a:9,b:8,u:'',up:0,low:1},
+{l:'Part des livraisons',a:38,b:31,u:' %',up:1,neutral:1},
+{s:'Paiement'},
+{l:'Part payée en ligne',a:42,b:36,u:' %',up:1,part:1},
+{l:'Paiements en ligne aboutis',a:89,b:83,u:' %',up:1},
+{l:'Remboursements',a:4,b:3,u:'',up:0,low:1},
+{s:'Rythme et montants'},
+{l:'Délai moyen reçue → prête',a:14,b:17,u:' min',up:0,low:1},
+{l:'Panier moyen',a:18.05,b:17.46,u:' €',dec:1,gm:1},
+{l:'Total des remises',a:2780,b:2410,u:' €',gm:1}
+];
+function e(i){return document.getElementById(i)}
+function role(n){G=n;e('g1').className=n?'on':'';e('g0').className=n?'':'on';draw()}
+function part(n){PI=n;e('p1').className=n?'':'on';e('p0').className=n?'on':'';draw()}
+function fmt(m,v){var s=m.dec?v.toFixed(2).replace('.',','):v.toLocaleString('fr-BE');return s+m.u}
+function delta(m,a,b){var d=a-b,pc=Math.round(d/b*100);
+if(m.u==' %'||m.u==' min'){var t=(d>0?'+':'')+d+(m.u==' %'?' pt':' min');return '<span class="'+cls(m,d)+'">'+t+'</span>'}
+var t=(d>0?'+':d<0?'−':'')+(m.dec?Math.abs(d).toFixed(2).replace('.',','):Math.abs(d).toLocaleString('fr-BE'))+(m.u==' €'?' €':'')+' ('+(pc>0?'+':'')+pc+' %)';
+return '<span class="'+cls(m,d)+'">'+t+'</span>'}
+function cls(m,d){if(d==0||m.neutral)return 'nt';var good=m.low?d<0:d>0;return good?'up':'dn'}
+function draw(){
+e('nt').innerHTML=PI?'<div class="nb wa">La semaine d\'avant n\'a que 5 jours lus sur 7. On compare les 5 mêmes jours de cette semaine. Les autres lignes attendent : un jour pas encore lu n\'est jamais compté zéro.</div>':'';
+e('h1').textContent=PI?'26/11 → 30/11':'26/11 → 2/12';e('h2').textContent=PI?'19/11 → 23/11':'19/11 → 25/11';
+var h='';
+M.forEach(function(m){
+if(m.s){h+='<tr class="sect"><td colspan="4">'+m.s+'</td></tr>';return}
+if(m.gm&&!G){h+='<tr><td>'+m.l+'</td><td class="nt">—</td><td class="nt">—</td><td class="nt">gérant seulement</td></tr>';return}
+if(PI){
+if(m.l=='Commandes reçues'){h+='<tr><td>'+m.l+'</td><td>125</td><td>112</td><td><span class="up">+13 (+12 %)</span></td></tr>';return}
+if(m.l=='Part payée en ligne'){h+='<tr><td>'+m.l+'</td><td>42 %</td><td>37 %</td><td><span class="up">+5 pt</span></td></tr>';return}
+h+='<tr><td>'+m.l+'</td><td class="nt">—</td><td class="nt">pas encore lu</td><td class="nt">—</td></tr>';return}
+h+='<tr><td>'+m.l+'</td><td>'+fmt(m,m.a)+'</td><td>'+fmt(m,m.b)+'</td><td>'+delta(m,m.a,m.b)+'</td></tr>'});
+e('tb').innerHTML=h;
+e('nn').innerHTML=PI?'<b style="font-weight:500">Lecture de Nina.</b> Trop peu de jours pour conclure : reviens quand la semaine d\'avant sera complète.':'<b style="font-weight:500">Lecture de Nina.</b> Plus de commandes, plus de paiements en ligne (42 % contre 36 %) et un délai plus court. Les annulées restent stables. Deux semaines ne font pas une tendance : regarde encore la semaine prochaine.';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
