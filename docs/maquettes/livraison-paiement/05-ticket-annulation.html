@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette ticket d'annulation</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette du ticket d'annulation imprimé en cuisine pour une commande livrée, avec choix du motif, de l'état du livreur et du mode de paiement.</h2>
+<style>
+.row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 6px}
+.row button{padding:6px 12px;font-size:13px}
+.row button.on{border-color:var(--text-primary);font-weight:500}
+.lb{font-size:12px;color:var(--text-secondary);text-align:center;margin:8px 0 4px}
+.paper{width:300px;margin:0 auto;background:#fff;color:#111;font-family:var(--font-mono);font-size:12px;line-height:1.45;padding:14px 12px;border:0.5px solid var(--border-strong);white-space:pre-wrap}
+.big{font-size:22px;font-weight:500;line-height:1.2}
+.inv{background:#111;color:#fff;text-align:center;padding:3px 0;font-size:14px;font-weight:500;margin:2px 0}
+.sep{border-top:1px dashed #111;margin:6px 0}
+.c{text-align:center}
+</style>
+<div class="lb">Qui annule</div>
+<div class="row" id="rm"><button class="on" onclick="s('m',0)">Le restaurant</button><button onclick="s('m',1)">Le client</button><button onclick="s('m',2)">Jour devenu fermé</button></div>
+<div class="lb">Livreur</div>
+<div class="row" id="rl"><button class="on" onclick="s('l',0)">Pas encore parti</button><button onclick="s('l',1)">Déjà parti</button></div>
+<div class="lb">Paiement</div>
+<div class="row" id="rp"><button class="on" onclick="s('p',0)">À la porte</button><button onclick="s('p',1)">Payée en ligne</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px;margin-top:10px">
+<div class="paper"><div class="inv">ANNULÉE · COMMANDE DU SITE</div><div class="c">N° 0152 · LIVRAISON</div><div class="sep"></div><div class="big">AMINA</div><div>Prévue pour 19:30 · départ 19:15</div><div class="sep"></div><div class="inv" style="font-size:16px">NE PAS PRÉPARER</div><div class="c">Si c'est déjà en préparation, arrête.</div><div class="sep"></div><div>Motif : <b id="mo">annulée par le restaurant</b></div><div id="lv"></div><div id="pa"></div><div class="sep"></div><div class="c">Annulée à <span>18:57</span></div><div class="c">Le ticket d'origine n° 0152 est nul.</div></div>
+</div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives. Le client n'est pas prévenu par ce ticket.</div>
+<script>
+var st={m:0,l:0,p:0};
+var M=['annulée par le restaurant','annulée par le client','jour devenu fermé'];
+var L=['','LIVREUR DÉJÀ PARTI : le rappeler, ne pas livrer.'];
+var P=['À la porte : rien à encaisser.','PAYÉE EN LIGNE : remboursement à faire dans la console.'];
+function s(k,v){st[k]=v;var r=document.getElementById('r'+k).children;for(var i=0;i<r.length;i++)r[i].className=i==v?'on':'';draw()}
+function draw(){
+document.getElementById('mo').textContent=M[st.m];
+document.getElementById('lv').innerHTML=st.l?'<div class="inv" style="margin:6px 0">'+L[1]+'</div>':'<div>Livreur : pas encore parti.</div>';
+document.getElementById('pa').innerHTML=st.p?'<div class="inv" style="margin:6px 0">'+P[1]+'</div>':'<div>'+P[0]+'</div>';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
