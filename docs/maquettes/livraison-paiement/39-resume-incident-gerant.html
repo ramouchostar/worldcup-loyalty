@@ -1,0 +1,56 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Résumé d'un incident vu par le gérant</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette du résumé d'un incident de paiement dans la console du gérant : chronologie de qui a été prévenu et quand, impact sur les commandes, et ce qui reste à faire, avec un incident réglé ou en cours.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sim{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;max-width:620px}
+.t{font-size:15px;font-weight:500;margin-bottom:6px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.tag.ok{background:var(--bg-success);color:var(--text-success)}
+.tag.bad{background:var(--bg-danger);color:var(--text-danger)}
+.tag.wa{background:var(--bg-warning);color:var(--text-warning)}
+.ev{display:flex;gap:10px;padding:7px 0;border-top:0.5px solid var(--border);font-size:14px;align-items:flex-start}
+.ev:first-of-type{border-top:0}
+.ev .tm{min-width:46px;color:var(--text-secondary);font-size:13px}
+.ev small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.4}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.g div{background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px}
+.g b{display:block;font-size:20px;font-weight:500}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin-top:10px;background:var(--bg-neutral)}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+</style>
+<div class="sim"><span class="s">Incident :</span><button id="b0" class="on" onclick="v(0)">Réglé</button><button id="b1" onclick="v(1)">En cours</button><span class="s" style="margin-left:8px">Voir comme :</span><button id="r1" class="on" onclick="rl(1)">Gérant</button><button id="r0" onclick="rl(0)">Manager</button></div>
+<div class="s">Accueil · Belchicken Kraainem · Incidents</div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;max-width:620px;margin-bottom:10px">
+<div><div style="font-size:20px;font-weight:500">Compte de paiement suspendu</div><div class="s" id="sub"></div></div><span id="stt" class="tag"></span></div>
+<div class="card"><div class="t">Qui a été prévenu</div><div id="tl"></div></div>
+<div class="card"><div class="t">Ce que ça a changé pour tes commandes</div><div class="g" id="im"></div><div class="nt" id="ni"></div></div>
+<div class="card" id="td"></div>
+<div class="s">Exemple de maquette : valeurs fictives. Aucun nom, adresse ou montant de client. Les montants sont réservés au gérant (hypothèse).</div>
+<script>
+var V=0,G=1;
+function e(i){return document.getElementById(i)}
+function v(n){V=n;e('b0').className=n?'':'on';e('b1').className=n?'on':'';draw()}
+function rl(n){G=n;e('r1').className=n?'on':'';e('r0').className=n?'':'on';draw()}
+function draw(){
+e('sub').textContent=V==0?'Du 2/12 à 17:42 au 2/12 à 18:31 · 49 minutes':'Depuis le 2/12 à 17:42 · 1 h 08 min et ça continue';
+e('stt').className='tag '+(V==0?'ok':'bad');e('stt').textContent=V==0?'Réglé':'À régler';
+var ev=[
+['17:42','Alerte détectée','Le prestataire de paiement a suspendu les versements. Les paiements en ligne sont coupés.'],
+['17:42','Toi, notification et e-mail','Envoyés. Pas ouverts.'],
+['17:57','Manager','Prévenu après 15 minutes. Il a ouvert l\'alerte à 18:03 et t\'a appelé, sans réponse.'],
+['18:12','Contact de secours : Jean Dupont','E-mail envoyé. Il a ouvert l\'alerte à 18:14 et indiqué qu\'il t\'avait prévenu.']
+];
+if(V==0){ev.push(['18:31','Toi','Tu as ouvert l\'alerte et réglé le problème : compte de nouveau actif, paiements en ligne repris.']);}
+else ev.push(['18:50','Équipe Boosteats','Prévue dans 10 minutes si tu n\'ouvres pas l\'alerte : elle t\'appellera.']);
+e('tl').innerHTML=ev.map(function(x){return '<div class="ev"><span class="tm">'+x[0]+'</span><span>'+x[1]+'<small>'+x[2]+'</small></span></div>'}).join('');
+var n=V==0?9:14;
+e('im').innerHTML='<div><span class="s">Paiements en ligne coupés</span><b>'+(V==0?'49 min':'1 h 08')+'</b></div><div><span class="s">Commandes reçues</span><b>'+n+'</b></div><div><span class="s">Payées à la porte ou au comptoir</span><b>'+(n-1)+'</b></div><div><span class="s">Perdues, non envoyées</span><b>1</b></div>'+(G?'<div><span class="s">Total de ces commandes</span><b>'+(V==0?'184':'271')+' €</b></div>':'');
+e('ni').textContent='Une commande n\'a pas pu être envoyée : un client a voulu payer en ligne à 17:44, avant que la coupure soit complète. Rien n\'a été débité.';
+e('td').innerHTML=V==0?'<div class="t">Pour que ça n\'arrive plus</div><div style="font-size:14px;line-height:1.6">Le prestataire demandait une confirmation d\'identité de la société. Ajoute le document demandé dans ton compte avant la prochaine échéance, indiquée par le prestataire.</div><div class="nt">Le gérant a réglé le problème : l\'incident est clos.</div>':'<div class="t">Ce qu\'il te reste à faire</div><div style="font-size:14px;line-height:1.6">Ouvre la page Paiements et suis les instructions du prestataire. Les paiements en ligne reviennent quand ton compte est de nouveau vérifié.</div><div style="margin-top:10px"><button class="pri">Ouvrir les paiements</button></div>';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
