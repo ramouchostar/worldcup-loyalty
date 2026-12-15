@@ -1,0 +1,56 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Écran du contact de secours</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette des pages vues par un contact de secours sans compte : invitation à accepter, alerte à relayer au gérant, accusé de réception et lien expiré.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 10px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px;font-size:14px}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin:8px 0;background:var(--bg-neutral)}
+.nt.bad{background:var(--bg-danger);color:var(--text-danger)}
+.nt.ok{background:var(--bg-success);color:var(--text-success)}
+.nt.wa{background:var(--bg-warning);color:var(--text-warning)}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:8px}
+.sec{width:100%;margin-top:8px;font-size:14px;padding:9px}
+.sub{font-size:12px;color:var(--text-secondary);font-weight:500;margin:12px 0 4px}
+ul{margin:4px 0;padding-left:18px;font-size:13px;line-height:1.6}
+.hd{font-size:12px;color:var(--text-secondary)}
+</style>
+<div class="tb" id="tb"><button class="on" onclick="v(0)">Invitation</button><button onclick="v(1)">Alerte</button><button onclick="v(2)">Après « j'ai prévenu »</button><button onclick="v(3)">Lien expiré</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px"><div id="sc"></div></div>
+<div class="s" style="text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives. Sans compte : la page s'ouvre par un lien personnel envoyé par e-mail, et n'affiche aucune donnée de client.</div>
+<script>
+var msg='';
+function e(i){return document.getElementById(i)}
+function v(n){var b=e('tb').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw(n)}
+function ok(){e('ph').innerHTML=e('ph').innerHTML}
+function draw(n){
+var h='';
+if(n==0){
+h='<div class="ph"><div class="hd">Boosteats · invitation</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Belchicken Kraainem te demande d\'être son contact de secours</div>'
++'<div style="font-size:13px;line-height:1.6">Si le restaurant a un problème grave de paiement et que son gérant ne répond pas, tu recevras un e-mail pour le prévenir.</div>'
++'<div class="sub">Ce que tu feras</div><ul><li>Lire l\'alerte</li><li>Appeler le gérant pour lui dire de regarder son téléphone</li></ul>'
++'<div class="sub">Ce que tu ne pourras pas faire</div><ul><li>Entrer dans la console</li><li>Voir des clients ou des montants</li><li>Toucher à un paiement</li></ul>'
++'<div class="sub">Ce que nous gardons</div><div style="font-size:13px;line-height:1.5">Ton nom et ton adresse e-mail, tant que tu es contact de secours. Tu peux te retirer à tout moment, depuis chaque e-mail ou en répondant « stop ».</div>'
++'<button class="cta">J\'accepte d\'être contact de secours</button><button class="sec">Je refuse</button></div>';
+} else if(n==1){
+h='<div class="ph" id="ph"><div class="hd">Boosteats · alerte pour Belchicken Kraainem</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Le gérant doit regarder son téléphone</div>'
++'<div class="nt bad">Le compte de paiement de Belchicken Kraainem est suspendu depuis 17:42. Le gérant a été prévenu à 17:42, puis le manager à 17:57, sans réponse.</div>'
++'<div class="sub">Ce que ça change</div><div style="font-size:13px;line-height:1.5">Les clients ne peuvent plus payer en ligne. Ils paient à la porte ou au comptoir. Rien n\'est perdu.</div>'
++'<div class="sub">Ce que tu peux faire</div><div style="font-size:13px;line-height:1.5">Appelle le gérant et dis-lui d\'ouvrir la page « Paiements » de la console.</div>'
++'<button class="cta">Appeler le gérant</button><button class="sec" onclick="v(2)">J\'ai prévenu le gérant</button>'
++'<div class="s" style="margin-top:8px">Cette page se ferme toute seule quand le gérant ouvre l\'alerte.</div></div>';
+} else if(n==2){
+h='<div class="ph"><div class="hd">Boosteats · alerte pour Belchicken Kraainem</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Merci, c\'est noté</div>'
++'<div class="nt ok">Tu as prévenu le gérant à 18:14. L\'équipe Boosteats attend un peu avant d\'intervenir.</div>'
++'<div class="s">Si le gérant n\'ouvre pas l\'alerte dans les 30 minutes, l\'équipe Boosteats l\'appellera.</div><button class="sec">Je ne peux pas le joindre</button></div>';
+} else {
+h='<div class="ph"><div class="hd">Boosteats</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Ce lien n\'est plus valable</div>'
++'<div class="nt wa">Les liens d\'alerte expirent au bout de 24 heures, ou quand le problème est réglé.</div>'
++'<div class="s">S\'il y a un nouveau problème, tu recevras un nouvel e-mail. Pour te retirer de la liste des contacts de secours, réponds « stop » à n\'importe quel e-mail de Boosteats.</div></div>';
+}
+e('sc').innerHTML=h;
+}
+draw(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
