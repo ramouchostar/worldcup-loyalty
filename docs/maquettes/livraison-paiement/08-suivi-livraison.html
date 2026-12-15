@@ -1,0 +1,54 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette suivi de la commande, livraison</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de l'écran de suivi d'une commande livrée, avec choix de l'état : envoyée, prête, en route, livrée, annulée.</h2>
+<style>
+.sim{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px 16px 14px;font-size:14px}
+.st{display:flex;gap:10px;align-items:flex-start;padding:7px 0;position:relative}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-stronger);flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;background:var(--surface-2);margin-top:1px}
+.dot.done{background:#6B7C3F;border-color:#6B7C3F;color:#fff}
+.dot.now{border-color:#6B7C3F;border-width:2.5px}
+.tx{font-size:14px}
+.tx small{display:block;font-size:12px;color:var(--text-secondary)}
+.tx.off{color:var(--text-muted)}
+.note{border-radius:var(--radius);padding:9px 11px;font-size:13px;margin:10px 0 0;line-height:1.5}
+.bt{width:100%;margin-top:8px;font-size:14px;padding:9px}
+</style>
+<div class="sim" id="sm"><button class="on" onclick="s(0)">Envoyée</button><button onclick="s(1)">Prête</button><button onclick="s(2)">En route</button><button onclick="s(3)">Livrée</button><button onclick="s(4)">Annulée</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px">
+<div class="ph">
+<div style="font-size:12px;color:var(--text-secondary)">Belchicken Kraainem · N° 0147</div>
+<div style="font-size:18px;font-weight:500;margin:2px 0 2px" id="ti"></div>
+<div style="font-size:13px;color:var(--text-secondary)" id="su"></div>
+<div style="margin-top:10px" id="tl"></div>
+<div id="nt"></div>
+<button class="bt" id="ca">Appeler le restaurant</button>
+<div style="font-size:12px;color:var(--text-secondary);margin-top:8px;text-align:center" id="ft">Cette page se met à jour toute seule.</div>
+</div></div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives. Aujourd'hui le client n'a aucun suivi ; « en route » et « livrée » n'existent pas encore.</div>
+<script>
+var S=0;
+var STEPS=[["Commande envoyée","Enregistrée par le serveur. Le restaurant la voit sur son écran."],["Prête","Le restaurant a terminé de préparer ta commande."],["En route","Le livreur est parti. Il t'appellera à l'arrivée."],["Livrée","Remise en main propre."]];
+function e(i){return document.getElementById(i)}
+function s(n){S=n;var b=e('sm').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+function draw(){
+var T=["Ta commande est envoyée","Ta commande est prête","Ton livreur est en route","Commande livrée","Commande annulée"];
+var U=["Commandée à 18:38 · livraison vers 19:20","Le livreur part dans quelques minutes","Arrivée prévue vers 19:20","Livrée à 19:22. Bon appétit.","Annulée à 18:57"];
+e('ti').textContent=T[S];e('su').textContent=U[S];
+var h='';
+if(S<4){for(var i=0;i<4;i++){var d=i<S||S==3,nw=i==S&&S<3;
+h+='<div class="st"><div class="dot'+(d?' done':'')+(nw?' now':'')+'">'+(d?'<i class="ti ti-check" aria-hidden="true"></i>':'')+'</div><div class="tx'+((i>S&&S<3)?' off':'')+'">'+STEPS[i][0]+(nw?'<small>'+STEPS[i][1]+'</small>':'')+'</div></div>'}}
+e('tl').innerHTML=h;
+var n='';
+if(S==0)n='<div class="note" style="background:var(--bg-neutral);color:var(--text-secondary)">Envoyée veut dire enregistrée, pas lue. Sans nouvelles au bout de 10 minutes, appelle le restaurant.</div>';
+if(S==2)n='<div class="note" style="background:var(--bg-neutral);color:var(--text-secondary)">Tu règles à la porte : 20,50 € en espèces ou par terminal.</div>';
+if(S==4)n='<div class="note" style="background:var(--bg-danger);color:var(--text-danger)">Le restaurant a annulé ta commande : plat indisponible. Tu n\'as rien à payer. Tu peux commander à nouveau.</div>';
+e('nt').innerHTML=n;
+e('ca').style.display=(S==3)?'none':'block';
+e('ca').textContent=S==2?'Appeler le livreur':'Appeler le restaurant';
+e('ft').textContent=S==3||S==4?'Merci. Cette page ne bouge plus.':'Cette page se met à jour toute seule.';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
