@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>maquette_client_paiement_en_ligne_coupe</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de l'écran de paiement côté client quand les paiements en ligne sont coupés, avec quatre cas : mode au choix, en ligne seulement, planifiée en ligne seulement, et paiement coupé en cours de route.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sim{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px;font-size:14px}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin:8px 0;background:var(--bg-neutral);color:var(--text-primary)}
+.nt.wa{background:var(--bg-warning);color:var(--text-warning)}
+.pm{display:flex;gap:8px;align-items:flex-start;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:9px 11px;margin:6px 0;width:100%;text-align:left;font-size:14px;background:transparent}
+.pm.on{border:1.5px solid #6B7C3F;background:var(--surface-1)}
+.pm.off{color:var(--text-muted);pointer-events:none;text-decoration:line-through}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:8px}
+.sec{width:100%;margin-top:8px;font-size:14px;padding:9px}
+.r{display:flex;justify-content:space-between;padding:2px 0}
+</style>
+<div class="sim" id="sc"><button class="on" onclick="c(0)">Au choix du client</button><button onclick="c(1)">En ligne seulement</button><button onclick="c(2)">Planifiée en ligne seulement</button><button onclick="c(3)">Coupé pendant le paiement</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px"><div class="ph" id="p"></div></div>
+<div class="s" style="text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives. Le client ne voit jamais la raison (compte suspendu) : seulement que le paiement en ligne est indisponible.</div>
+<script>
+function e(i){return document.getElementById(i)}
+function c(n){var b=e('sc').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw(n)}
+function draw(n){
+var head='<div class="s">Belchicken Kraainem · '+(n==2?'livraison demain 19:30':'livraison vers 19 h 20')+'</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Paiement</div><div class="r" style="font-weight:500"><span>Total</span><span>20,50 €</span></div>';
+var h=head;
+if(n==0){
+h+='<div class="nt">Le paiement en ligne n\'est pas disponible pour le moment. Tu peux payer à la porte.</div>'
++'<button class="pm off"><span>Payer maintenant en ligne</span></button><button class="pm on"><span>Payer à la porte<br><span class="s">Espèces ou terminal du livreur</span></span></button><button class="cta">Envoyer ma commande</button>';
+} else if(n==1){
+h+='<div class="nt wa">Le paiement en ligne n\'est pas disponible pour le moment. Ce restaurant ne prend la livraison qu\'avec un paiement en ligne.</div>'
++'<div class="s">Ton panier est gardé. Tu peux :</div>'
++'<button class="cta">Retirer au comptoir et payer sur place</button><button class="sec">Appeler le restaurant</button><button class="sec">Réessayer plus tard</button>';
+} else if(n==2){
+h+='<div class="nt wa">Le paiement en ligne n\'est pas disponible pour le moment. Une commande planifiée se règle en ligne chez ce restaurant.</div>'
++'<div class="s">Ton panier est gardé. Tu peux :</div>'
++'<button class="cta">Commander dès que possible (livraison vers 19 h 20)</button><button class="sec">Réessayer plus tard</button><button class="sec">Appeler le restaurant</button>';
+} else {
+h+='<div class="nt wa">Ton paiement n\'a pas pu aboutir : le paiement en ligne vient d\'être interrompu. <b style="font-weight:500">Rien n\'a été débité</b> et ta commande n\'a pas été envoyée.</div>'
++'<div class="s">Ton panier est gardé.</div>'
++'<button class="cta">Payer à la porte à la place</button><button class="sec">Réessayer le paiement en ligne</button><button class="sec">Appeler le restaurant</button>';
+}
+e('p').innerHTML=h;
+}
+draw(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
