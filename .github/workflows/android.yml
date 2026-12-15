@@ -1,0 +1,33 @@
+# ADR 0114 — construit l'application Android « Boosteats Cuisine » (fichier d'installation) et le garde 30 jours.
+# Aucune clé, aucun secret : version « debug », signée par la clé d'essai d'Android. Pas exigé par la protection de master.
+name: Android
+
+on:
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  push:
+    branches: [master]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    name: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Compiler
+        run: gradle --no-daemon -p android/recepteur assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: boosteats-cuisine-apk
+          path: android/recepteur/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
