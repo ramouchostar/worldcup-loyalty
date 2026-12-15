@@ -7,6 +7,7 @@ import { rememberPendingSiteOrder } from "@/app/commander/[restaurantId]/actions
 import { LOGIN_REQUIRED } from "@/lib/site-orders/account";
 import { addToCart, cartCount, cartTotal, removeLine, replaceLine, setLineQty, toOrderLines, type CartLine } from "@/lib/site-orders/cart";
 import type { PublicItem, PublicMenu } from "@/lib/site-orders/menu";
+import { readLinkParams, resolveDishLink, withoutLinkParams, type DishLinkEvent } from "@/lib/site-orders/dish-link";
 import { cleanPhone } from "@/lib/site-orders/order";
 import { pickupFull } from "@/lib/site-orders/pickup-text";
 import { firstSlot } from "@/lib/site-orders/planning";
@@ -31,6 +32,7 @@ import { PromotionsSlot } from "./PromotionsSlot";
 import { RescuePanel } from "./RescuePanel";
 import { SendPanel } from "./SendPanel";
 import { SentConfirmation, type Sent } from "./SentConfirmation";
+import { notice } from "./ui";
 import { ClosedScreen, ErrorScreen, LoadingScreen } from "./StateScreens";
 import { useFiche } from "./useFiche";
 import { useOffers } from "./useOffers";
@@ -79,6 +81,11 @@ export function OrderApp({ restaurantId }: { restaurantId: string }) {
   const [needLogin, setNeedLogin] = useState(false);
 
   const [picking, setPicking] = useState(false);
+  /** ADR 0111 §1 : la phrase dite quand le plat d'un lien n'est plus sur la carte. */
+  const [linkNote, setLinkNote] = useState<string | null>(null);
+  /** `?panier=1` : ouvrir le panier gardé dès qu'il est relu. */
+  const [wantCart, setWantCart] = useState(false);
+  const linkRead = useRef(false);
 
   const wide = useWide();
   const { openness, blocked, fiche, now, reload: reloadFiche } = useFiche(restaurantId);
@@ -89,7 +96,7 @@ export function OrderApp({ restaurantId }: { restaurantId: string }) {
   const pendingCookie = useRef<Promise<void> | null>(null);
 
   // La trace du secours (compteurs seuls, aucune donnée du client) : jamais bloquante, jamais une erreur pour le client.
-  const track = useCallback((event: RescueEvent) => {
+  const track = useCallback((event: RescueEvent | DishLinkEvent) => {
     void fetch("/api/site-orders/rescue", {
       method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
       body: JSON.stringify({ restaurantId, event }),
@@ -141,6 +148,32 @@ export function OrderApp({ restaurantId }: { restaurantId: string }) {
   useEffect(() => {
     if (resumed?.open) setShowCart(true);
   }, [resumed]);
+
+  // ADR 0111 §1 — le lien direct : `?plat=<identifiant>` ouvre la fiche de CE plat (clé cherchée dans la carte d'aujourd'hui,
+  // rien d'autre) ; plat absent = la page s'ouvre et le dit, compté. `?panier=1` ouvre le panier gardé. Une seule lecture, puis
+  // l'adresse est nettoyée : recharger ne rouvre rien. Le lien gagne sur le panier.
+  useEffect(() => {
+    if (!menu || linkRead.current) return;
+    linkRead.current = true;
+    const params = readLinkParams(window.location.search);
+    if (params.plat === null && !params.panier) return;
+    const found = resolveDishLink(params.plat, menu);
+    if (found.kind === "open") { setDish({ item: found.item }); track("plat_ouvert"); }
+    else if (found.kind === "gone") { setLinkNote(found.note); track("plat_absent"); }
+    if (params.panier && found.kind !== "open") setWantCart(true);
+    try {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${withoutLinkParams(window.location.search)}${window.location.hash}`);
+    } catch {
+      /* l'adresse reste telle quelle : au pire la fiche se rouvre au rechargement */
+    }
+  }, [menu, track]);
+
+  // Le panier est relu en même temps que la carte : une fois relu, il s'ouvre s'il contient quelque chose, sinon la carte reste seule.
+  useEffect(() => {
+    if (!wantCart || resumed === null) return;
+    if (cart.length > 0) setShowCart(true);
+    setWantCart(false);
+  }, [wantCart, resumed, cart]);
 
   const closeDish = useCallback(() => setDish(null), []);
   const closePicker = useCallback(() => setPicking(false), []);
@@ -324,6 +357,12 @@ export function OrderApp({ restaurantId }: { restaurantId: string }) {
             {closed && available && first
               ? <PlanBanner pickup={chosen} first={first} now={now} onChoose={choosePickup} />
               : <InfoBanner openness={openness} phone={restaurantPhone} signedIn={signedIn} />}
+            {linkNote && (
+              <div role="status" className={`${notice} mt-3 flex items-start justify-between gap-3`}>
+                <span className="min-w-0">{linkNote}</span>
+                <button type="button" onClick={() => setLinkNote(null)} className="-my-2 -mr-2 inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg px-2 text-[15px] font-semibold text-[color:var(--co-accent-text,#4F5C2D)] underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">Fermer</button>
+              </div>
+            )}
             {/* Un plat retiré du panier gardé se dit, même quand il ne reste rien à ouvrir. */}
             {note && count === 0 && !wide && <p role="status" className="mt-3 text-[15px] text-ink">{note}</p>}
             {/* L'heure choisie a disparu alors que le panier est fermé : la page le dit ici aussi. */}
