@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification poussée : annulation</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette de la notification poussée envoyée au client quand le restaurateur accepte ou refuse son annulation, sur un écran verrouillé, avec le cas où les notifications sont désactivées.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.lock{width:300px;margin:0 auto;background:#1d2118;border-radius:28px;padding:38px 16px 24px;color:#f1f2ea;min-height:380px}
+.clk{text-align:center;font-size:54px;font-weight:500;line-height:1}
+.dt{text-align:center;font-size:14px;opacity:.8;margin:4px 0 26px}
+.nf{background:rgba(255,255,255,.14);border-radius:16px;padding:11px 13px;margin-bottom:8px}
+.nf .tp{display:flex;align-items:center;gap:7px;font-size:11.5px;opacity:.85;margin-bottom:4px}
+.ic{width:18px;height:18px;border-radius:5px;background:#6B7C3F;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;color:#fff}
+.nf .ti{font-size:14px;font-weight:500}
+.nf .bo{font-size:13.5px;line-height:1.4;opacity:.95}
+.em{text-align:center;font-size:13px;opacity:.8;margin-top:40px;line-height:1.5}
+.card{max-width:520px;margin:12px auto 0;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;font-size:13px;line-height:1.6}
+</style>
+<div class="tb" id="a"><span class="s">Décision :</span><button class="on" onclick="s('a',0)">Acceptée</button><button onclick="s('a',1)">Refusée</button></div>
+<div class="tb" id="n"><span class="s">Notifications du client :</span><button class="on" onclick="s('n',0)">Activées</button><button onclick="s('n',1)">Désactivées</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 10px"><div class="lock"><div class="clk">19:07</div><div class="dt">mercredi 2 décembre</div><div id="lk"></div></div></div>
+<div class="card" id="ct"></div>
+<div class="s" style="text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives, aucune notification n'est envoyée. Le rendu réel dépend du téléphone.</div>
+<script>
+var A=0,N=0;
+function e(i){return document.getElementById(i)}
+function s(k,n){if(k=='a')A=n;else N=n;var b=e(k).querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+var P=[
+{t:'Belchicken Kraainem',b:'Ta commande N° 0152 est annulée et remboursée.',go:'la page de suivi de la commande'},
+{t:'Belchicken Kraainem',b:'Ta commande N° 0152 reste à retirer aujourd\'hui à 19:30.',go:'la page de suivi de la commande'}
+];
+function draw(){
+var p=P[A];
+if(N==0){
+e('lk').innerHTML='<div class="nf"><div class="tp"><span class="ic">B</span><span>BOOSTEATS · maintenant</span></div><div class="ti">'+p.t+'</div><div class="bo">'+p.b+'</div></div>';
+e('ct').innerHTML='<b style="font-weight:500">Titre :</b> '+p.t.length+' caractères · <b style="font-weight:500">Texte :</b> '+p.b.length+' caractères (court, tient sur deux lignes).<br><b style="font-weight:500">Au toucher :</b> ouvre '+p.go+'.<br><b style="font-weight:500">Contenu :</b> aucun montant, aucun nom, aucune adresse.';
+} else {
+e('lk').innerHTML='<div class="em">Aucune notification sur l\'écran verrouillé.<br>Le client reçoit l\'e-mail et voit le message sur sa page de suivi.</div>';
+e('ct').innerHTML='<b style="font-weight:500">Notifications désactivées :</b> le message part seulement par e-mail et reste sur la page de suivi. Rien n\'est perdu, mais le client peut le lire plus tard.';
+}
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>
