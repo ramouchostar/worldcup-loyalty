@@ -1,0 +1,59 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette client : choix du créneau de livraison</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de l'écran client où l'on choisit entre livraison dès que possible et un créneau planifié sur trois jours.</h2>
+<style>
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px 16px 14px}
+.opt{display:flex;justify-content:space-between;align-items:center;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:10px 12px;margin:8px 0;font-size:14px;cursor:pointer;background:transparent;width:100%;text-align:left}
+.opt.on{border:1.5px solid #6B7C3F;background:var(--surface-1)}
+.dt{display:flex;gap:6px;margin:8px 0}
+.dt button{flex:1;padding:7px 4px;font-size:13px;line-height:1.3}
+.dt button.on{border:1.5px solid #6B7C3F;font-weight:500}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.g button{padding:8px 0;font-size:14px}
+.g button.on{background:#6B7C3F;color:#fff;border-color:#6B7C3F;font-weight:500}
+.g button.full{color:var(--text-muted);text-decoration:line-through;pointer-events:none}
+.note{font-size:12px;color:var(--text-secondary);margin-top:8px;line-height:1.5}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:10px}
+</style>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px">
+<div class="ph">
+<div style="font-size:13px;color:var(--text-secondary)">Belchicken Kraainem · livraison jusqu'à 21 h 30</div>
+<div style="font-size:18px;font-weight:500;margin:2px 0 6px">Quand veux-tu être livré ?</div>
+<button id="o1" class="opt on" onclick="mode(1)"><span><b style="font-weight:500">Dès que possible</b><br><span style="font-size:12px;color:var(--text-secondary)">Environ 40 minutes</span></span><span style="font-size:14px">vers 19 h 20</span></button>
+<button id="o2" class="opt" onclick="mode(2)"><span><b style="font-weight:500">Choisir une heure</b><br><span style="font-size:12px;color:var(--text-secondary)">Aujourd'hui ou les deux jours suivants</span></span><i class="ti ti-chevron-down" aria-hidden="true"></i></button>
+<div id="pk" style="display:none">
+<div class="dt" id="dt"></div>
+<div class="g" id="g"></div>
+<div id="cl" class="note"></div>
+</div>
+<div class="note" id="pn"></div>
+<div id="err" style="font-size:12px;color:var(--text-danger);margin-top:6px"></div>
+<button class="cta" onclick="ok()">Continuer</button>
+<div id="res" style="font-size:13px;text-align:center;margin-top:8px;color:var(--text-secondary)"></div>
+</div>
+</div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives. La capacité par créneau (« complet ») n'existe pas encore dans le produit.</div>
+<script>
+var m=1,day=0,slot=null;
+var D=[["Aujourd'hui","2/12"],["Demain","3/12"],["Vendredi","4/12"]];
+function e(i){return document.getElementById(i)}
+function slots(d){var a=[],s=d==0?19*60+30:11*60+30;for(var t=s;t<=21*60+30;t+=15){a.push(t)}return a}
+function f(t){var h=Math.floor(t/60),mm=t%60;return h+':'+(mm<10?'0':'')+mm}
+function mode(n){m=n;slot=null;e('o1').className='opt'+(n==1?' on':'');e('o2').className='opt'+(n==2?' on':'');e('pk').style.display=n==2?'block':'none';e('err').textContent='';e('res').textContent='';draw()}
+function pickDay(d){day=d;slot=null;e('err').textContent='';draw()}
+function pick(t){slot=t;e('err').textContent='';draw()}
+function draw(){
+if(m==2){
+e('dt').innerHTML=D.map(function(x,i){return '<button class="'+(i==day?'on':'')+'" onclick="pickDay('+i+')">'+x[0]+'<br><span style="font-weight:400;color:var(--text-secondary)">'+x[1]+'</span></button>'}).join('');
+e('g').innerHTML=slots(day).map(function(t){var full=(day==1&&(t==19*60+45||t==20*60));return '<button class="'+(slot==t?'on':'')+(full?' full':'')+'" onclick="pick('+t+')">'+f(t)+'</button>'}).join('');
+e('cl').textContent=day==0?'Premier créneau : 40 minutes après ta commande. Dernière livraison à 21:30.':'Dernière livraison à 21:30. Tu peux commander même si le restaurant est fermé.';
+e('pn').textContent='Pour une commande planifiée, ton téléphone est obligatoire : le livreur peut t\'appeler. Tu règles à la porte.';
+} else {e('pn').textContent='Tu règles à la porte. Si tu n\'as pas de nouvelles au bout de 50 minutes, appelle le restaurant.'}
+}
+function ok(){
+if(m==2&&slot===null){e('err').textContent='Choisis une heure de livraison.';return}
+e('err').textContent='';
+e('res').textContent=m==1?'Livraison dès que possible, vers 19 h 20.':'Livraison '+D[day][0].toLowerCase()+' ('+D[day][1]+') à '+f(slot)+'.';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
