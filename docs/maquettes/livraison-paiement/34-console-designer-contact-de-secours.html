@@ -1,0 +1,66 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Console : désigner le contact de secours</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de l'écran de la console où le restaurateur désigne, relance ou retire son contact de secours, avec validation du formulaire et états de l'invitation.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sim{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;max-width:600px}
+.t{font-size:15px;font-weight:500;margin-bottom:2px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:0.5px solid var(--border);font-size:14px}
+.r:first-of-type{border-top:0}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.tag.ok{background:var(--bg-success);color:var(--text-success)}
+.tag.wa{background:var(--bg-warning);color:var(--text-warning)}
+.tag.bad{background:var(--bg-danger);color:var(--text-danger)}
+.lb{font-size:12px;color:var(--text-secondary);display:block;margin:10px 0 3px}
+input{width:100%}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.er{font-size:12px;color:var(--text-danger);margin-top:6px}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin-top:10px;background:var(--bg-neutral)}
+.nt.ok{background:var(--bg-success);color:var(--text-success)}
+</style>
+<div class="sim"><span class="s">État simulé :</span><button id="b0" class="on" onclick="st(0)">Aucun contact</button><button id="b1" onclick="st(1)">Invitation envoyée</button><button id="b2" onclick="st(2)">Contact confirmé</button><button id="b3" onclick="st(3)">Invitation refusée</button><button id="b4" onclick="st(4)">Lien expiré</button></div>
+<div class="s">Accueil · Belchicken Kraainem · Alertes · Si je ne réponds pas</div>
+<div style="font-size:20px;font-weight:500;margin-bottom:10px">Mon contact de secours</div>
+<div id="c"></div>
+<div class="s">Exemple de maquette : valeurs fictives, aucun e-mail n'est envoyé. Réservé au gérant (hypothèse).</div>
+<script>
+var S=0,C={n:'',m:''},msg='',err='';
+function e(i){return document.getElementById(i)}
+function st(n){S=n;msg='';err='';if(n>0&&!C.n){C.n='Jean Dupont';C.m='jean@exemple.be'}var b=document.querySelector('.sim').querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+function inv(){var n=e('nm').value.trim(),m=e('ml').value.trim();err='';
+if(!n){err='Entre le nom de ton contact.'}
+else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)){err='Entre une adresse e-mail valide.'}
+else if(/gerant@|owner@/.test(m)){err='Cette adresse est déjà celle du gérant. Choisis une autre personne.'}
+if(err){draw();return}
+C.n=n;C.m=m;st(1);msg='Invitation envoyée à '+m+'. Elle compte seulement quand '+n+' a accepté.'}
+function act(a){
+if(a=='re'){msg='Invitation renvoyée à '+C.m+'.'}
+if(a=='te'){msg='E-mail d\'essai envoyé à '+C.m+' : il porte la mention « Ceci est un essai ».'}
+if(a=='rm'){C={n:'',m:''};st(0);msg='Contact de secours retiré. Il a été prévenu.';draw();return}
+draw()}
+function draw(){
+var h='';
+if(S==0){
+h='<div class="card"><div class="t">Désigner un contact de secours</div><div class="s">Une personne de confiance, qui n\'a pas accès à ta console. Elle ne reçoit qu\'un e-mail si une alerte rouge qui touche l\'argent n\'a pas de réponse.</div>'
++'<label class="lb">Nom</label><input id="nm" value="'+C.n+'" placeholder="Jean Dupont" aria-label="Nom">'
++'<label class="lb">Adresse e-mail</label><input id="ml" value="'+C.m+'" placeholder="jean@exemple.be" aria-label="Adresse e-mail">'
++(err?'<div class="er">'+err+'</div>':'')
++'<div class="ac"><button class="pri" onclick="inv()">Envoyer l\'invitation</button></div>'
++'<div class="s" style="margin-top:8px">Elle devra accepter par un lien avant d\'être prise en compte. Nous gardons son nom et son e-mail tant qu\'elle est ton contact.</div></div>';
+} else {
+var tg=[null,['En attente de sa réponse','wa'],['Confirmé le 2/12','ok'],['A refusé','bad'],['Lien expiré','bad']][S];
+h='<div class="card"><div class="t">Contact actuel</div><div class="r"><span>'+C.n+'<br><span class="s">'+C.m+'</span></span><span class="tag '+tg[1]+'">'+tg[0]+'</span></div>'
++(S==1?'<div class="s" style="margin-top:6px">Tant qu\'il n\'a pas accepté, l\'escalade passe du manager directement à l\'équipe Boosteats.</div>':'')
++(S==3?'<div class="s" style="margin-top:6px">Il a refusé d\'être contact de secours. Choisis une autre personne.</div>':'')
++(S==4?'<div class="s" style="margin-top:6px">Son lien n\'est plus valable. Renvoie l\'invitation.</div>':'')
++'<div class="ac">'+(S==2?'<button onclick="act(\'te\')">Envoyer un e-mail d\'essai</button>':'<button onclick="act(\'re\')">Renvoyer l\'invitation</button>')+'<button onclick="act(\'rm\')">Retirer ce contact</button></div>'
++(msg?'<div class="nt ok">'+msg+'</div>':'')+'</div>';
+}
+e('c').innerHTML=h;
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
