@@ -1,0 +1,95 @@
+/* Feuille commune des maquettes livraison et paiement (ADR 0113).
+   Rend hors de la conversation les variables que l'outil de visualisation fournissait.
+   Charte : olive #6B7C3F. Les maquettes sont des exemples : valeurs fictives. */
+:root {
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-voice: Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --surface-0: #f4f3ee;
+  --surface-1: #f7f6f1;
+  --surface-2: #ffffff;
+  --bg-neutral: #efeee8;
+  --bg-accent: #e6f1fb;
+  --bg-danger: #fceaea;
+  --bg-success: #eaf3de;
+  --bg-warning: #faeeda;
+  --text-primary: #1b1f14;
+  --text-secondary: #5a604a;
+  --text-muted: #8b9079;
+  --text-accent: #185fa5;
+  --text-danger: #a32d2d;
+  --text-success: #3b6d11;
+  --text-warning: #854f0b;
+  --border: rgba(27, 31, 20, 0.14);
+  --border-strong: rgba(27, 31, 20, 0.28);
+  --border-stronger: rgba(27, 31, 20, 0.45);
+  --border-danger: #e8a8a8;
+  --border-warning: #e3c28a;
+  --border-accent: #7fa8d6;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-0: #12150d;
+    --surface-1: #171b10;
+    --surface-2: #1d2216;
+    --bg-neutral: #262c1e;
+    --bg-accent: #0c3358;
+    --bg-danger: #4a1b1b;
+    --bg-success: #1f3a12;
+    --bg-warning: #44300f;
+    --text-primary: #f1f2ea;
+    --text-secondary: #b6bba5;
+    --text-muted: #7f8570;
+    --text-accent: #8fbbea;
+    --text-danger: #f1a3a3;
+    --text-success: #a9d17e;
+    --text-warning: #efc27a;
+    --border: rgba(241, 242, 234, 0.16);
+    --border-strong: rgba(241, 242, 234, 0.3);
+    --border-stronger: rgba(241, 242, 234, 0.5);
+    --border-danger: #8a3a3a;
+    --border-warning: #8a6a2e;
+  }
+}
+* { box-sizing: border-box; }
+html { background: var(--surface-0); }
+body {
+  margin: 0 auto;
+  max-width: 760px;
+  padding: 24px 16px 48px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+h1 { font-size: 22px; font-weight: 500; }
+h2 { font-size: 18px; font-weight: 500; }
+h3 { font-size: 16px; font-weight: 500; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+button {
+  font: inherit; font-size: 14px; color: var(--text-primary); background: transparent;
+  border: 0.5px solid var(--border-strong); border-radius: var(--radius);
+  padding: 8px 14px; cursor: pointer;
+}
+button:hover { background: var(--surface-1); }
+button:active { transform: scale(0.98); }
+input, select, textarea {
+  font: inherit; font-size: 14px; color: var(--text-primary); background: var(--surface-2);
+  border: 0.5px solid var(--border-strong); border-radius: var(--radius);
+  height: 36px; padding: 0 10px;
+}
+textarea { height: auto; padding: 8px 10px; }
+input[type="checkbox"], input[type="radio"] { height: auto; width: auto; }
+input[type="range"] { height: auto; padding: 0; border: 0; background: transparent; }
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  outline: none; box-shadow: 0 0 0 2px var(--border-stronger);
+}
+a { color: var(--text-accent); }
+.maquette-note {
+  margin-top: 28px; padding-top: 10px; border-top: 0.5px solid var(--border);
+  font-size: 12px; color: var(--text-secondary); line-height: 1.5;
+}
