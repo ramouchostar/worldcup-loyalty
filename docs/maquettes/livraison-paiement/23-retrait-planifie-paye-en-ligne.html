@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrait planifié payé en ligne</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette du retrait planifié payé en ligne : choix du créneau et paiement, suivi avec annulation remboursée, ticket de cuisine, et cas d'un jour devenu fermé avec remboursement automatique.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 10px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px;font-size:14px}
+.r{display:flex;justify-content:space-between;padding:3px 0}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin:8px 0;background:var(--bg-neutral)}
+.nt.ok{background:var(--bg-success);color:var(--text-success)}
+.nt.wa{background:var(--bg-warning);color:var(--text-warning)}
+.nt.bad{background:var(--bg-danger);color:var(--text-danger)}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.g button{padding:7px 0;font-size:14px}
+.g button.on{background:#6B7C3F;color:#fff;border-color:#6B7C3F;font-weight:500}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:8px}
+.sec{width:100%;margin-top:8px;font-size:14px;padding:9px}
+.paper{width:300px;margin:0 auto;background:#fff;color:#111;font-family:var(--font-mono);font-size:12px;line-height:1.45;padding:14px 12px;border:0.5px solid var(--border-strong)}
+.inv{background:#111;color:#fff;text-align:center;padding:3px 0;font-size:14px;font-weight:500;margin:2px 0}
+.sep{border-top:1px dashed #111;margin:6px 0}
+.xl{font-size:30px;font-weight:500;line-height:1.1;text-align:center}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--border-stronger);flex:none;display:flex;align-items:center;justify-content:center;font-size:12px}
+.dot.done{background:#6B7C3F;border-color:#6B7C3F;color:#fff}
+.dot.now{border-color:#6B7C3F;border-width:2.5px}
+.st{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+</style>
+<div class="tb" id="tb"><button class="on" onclick="v(0)">Créneau et paiement</button><button onclick="v(1)">Suivi avant lancement</button><button onclick="v(2)">Ticket de cuisine</button><button onclick="v(3)">Jour devenu fermé</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px"><div id="sc"></div></div>
+<div class="s" style="text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives, aucun vrai paiement. L'annulation par le client et le remboursement automatique n'existent pas encore.</div>
+<script>
+var slot='19:30';
+function e(i){return document.getElementById(i)}
+function v(n){var b=e('tb').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw(n)}
+function pick(t){slot=t;draw(0)}
+function draw(n){
+var h='';
+if(n==0){
+var T=['18:30','18:45','19:00','19:15','19:30','19:45'];
+h='<div class="ph"><div class="s">Belchicken Kraainem · retrait demain, jeudi 3/12</div><div style="font-size:18px;font-weight:500;margin:2px 0 4px">Choisis ton heure de retrait</div>'
++'<div class="g">'+T.map(function(t){return '<button class="'+(t==slot?'on':'')+'" onclick="pick(\''+t+'\')">'+t+'</button>'}).join('')+'</div>'
++'<div class="s">Dernier retrait 15 minutes avant la fermeture. Téléphone obligatoire pour une commande planifiée.</div>'
++'<div style="border-top:0.5px solid var(--border);margin-top:10px;padding-top:8px"><div class="r" style="font-weight:500;font-size:16px"><span>Total à payer</span><span>18,00 €</span></div>'
++'<div class="nt">Tu paies maintenant. Le restaurant prépare ta commande pour '+slot+'. Tu pourras annuler et être remboursé jusqu\'à 1 h avant.</div>'
++'<button class="cta">Commander avec obligation de paiement</button></div></div>';
+} else if(n==1){
+h='<div class="ph"><div class="s">Belchicken Kraainem · N° 0152</div><div style="font-size:18px;font-weight:500;margin:2px 0 2px">Commande payée, à retirer demain</div><div class="s">Jeudi 3/12 à 19:30 · payée par Bancontact · 18,00 €</div>'
++'<div style="margin-top:8px"><div class="st"><div class="dot done"><i class="ti ti-check" aria-hidden="true"></i></div><div>Commande payée et enregistrée</div></div>'
++'<div class="st"><div class="dot now"></div><div>Le restaurant la lancera avant 19:30<div class="s">Ne passe pas avant 19:30.</div></div></div>'
++'<div class="st"><div class="dot"></div><div style="color:var(--text-muted)">Prête</div></div>'
++'<div class="st"><div class="dot"></div><div style="color:var(--text-muted)">Retirée</div></div></div>'
++'<div class="nt">Tu peux annuler et être remboursé de 18,00 € jusqu\'à demain 18:30 (1 h avant).</div>'
++'<button class="sec">Annuler et être remboursé</button><button class="sec">Appeler le restaurant</button></div>';
+} else if(n==2){
+h='<div class="paper"><div class="inv">RETRAIT PLANIFIÉ · COMMANDE DU SITE</div><div style="text-align:center">N° 0152 · Coin : friture</div><div class="sep"></div><div style="font-size:22px;font-weight:500">AMINA</div><div style="text-align:center;margin-top:6px">A REMETTRE POUR</div><div class="xl">DEMAIN<br>19:30</div><div class="sep"></div><div>Lancée à 18:50 (commandée aujourd\'hui à 17:40)</div><div class="sep"></div><div>1 x MENU BURGER</div><div>     SANS CORNICHON</div><div>2 x FRITES MOYENNES</div><div class="sep"></div><div class="inv">DEJA PAYE : NE RIEN ENCAISSER</div><div style="text-align:center">18,00 EUR · Bancontact</div></div>';
+} else {
+h='<div class="ph"><div class="s">Belchicken Kraainem · N° 0152</div><div style="font-size:18px;font-weight:500;margin:2px 0 2px">Commande annulée</div><div class="s">Annulée aujourd\'hui à 18:57</div>'
++'<div class="nt bad">Le restaurant sera fermé demain, jeudi 3/12. Ta commande a été annulée.</div>'
++'<div class="nt ok"><b style="font-weight:500">Remboursement de 18,00 € demandé</b><br>Sur ton moyen de paiement. Le délai dépend de ta banque.</div>'
++'<button class="cta">Choisir un autre jour</button><button class="sec">Appeler le restaurant</button></div>';
+}
+e('sc').innerHTML=h;
+}
+draw(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>
