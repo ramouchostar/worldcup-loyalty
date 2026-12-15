@@ -6,7 +6,8 @@ import { readJsonSafe } from "@/lib/fetch-json";
 import { cartStorageKey, savedCartCount } from "@/lib/restaurant-posts/cart-peek";
 import type { PostCounter } from "@/lib/restaurant-posts/types";
 import type { PublicMenu } from "@/lib/site-orders/menu";
-import { primary } from "../ui";
+import { cartLink } from "@/lib/site-orders/dish-link";
+import { ghost, primary } from "../ui";
 
 // Les gestes du lecteur (ADR 0111) : « Voir la carte », « Signaler cet article », et « Voir mon panier ». Les compteurs
 // envoyés ne disent que l'article et le geste : rien sur le lecteur, et jamais une erreur à l'écran pour lui.
@@ -26,8 +27,25 @@ function BottomBar({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Compte la lecture (une fois par affichage) et pose le bouton « Voir la carte », compté lui aussi. */
-export function ReadAndMenuBar({ restaurantId, slug }: { restaurantId: string; slug: string }) {
+/** Combien de plats attendent dans le panier gardé par la page de commande (0 : rien, périmé, illisible ou stockage refusé). Lu, jamais écrit. */
+function useSavedCount(restaurantId: string, menu: PublicMenu | null): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!menu) return;
+    try {
+      setN(savedCartCount(localStorage.getItem(cartStorageKey(restaurantId)), menu));
+    } catch {
+      /* stockage refusé (navigation privée) : pas de bouton */
+    }
+  }, [restaurantId, menu]);
+  return n;
+}
+
+const plats = (n: number) => `${n} ${n > 1 ? "plats" : "plat"}`;
+
+/** Compte la lecture (une fois par affichage), pose « Voir la carte » (compté lui aussi) et, seulement s'il y a un panier gardé, « Voir mon panier » au-dessus. */
+export function ReadAndMenuBar({ restaurantId, slug, menu }: { restaurantId: string; slug: string; menu: PublicMenu | null }) {
+  const n = useSavedCount(restaurantId, menu);
   const counted = useRef<string | null>(null);
   useEffect(() => {
     if (counted.current === slug) return;
@@ -36,28 +54,28 @@ export function ReadAndMenuBar({ restaurantId, slug }: { restaurantId: string; s
   }, [restaurantId, slug]);
   return (
     <BottomBar>
-      <Link href={`/commander/${restaurantId}`} onClick={() => count(restaurantId, slug, "carte")} className={`${primary} flex w-full items-center justify-center`}>
-        Voir la carte
-      </Link>
+      <div className="flex flex-col gap-2">
+        {n > 0 && (
+          <Link href={cartLink(restaurantId)} className={`${primary} flex w-full items-center justify-center`}>
+            Voir mon panier ({plats(n)})
+          </Link>
+        )}
+        <Link href={`/commander/${restaurantId}`} onClick={() => count(restaurantId, slug, "carte")} className={`${n > 0 ? ghost : primary} flex w-full items-center justify-center`}>
+          Voir la carte
+        </Link>
+      </div>
     </BottomBar>
   );
 }
 
 /** « Voir mon panier » : seulement quand la page de commande en a gardé un dans ce navigateur. Lu, jamais modifié. */
 export function CartReturnBar({ restaurantId, menu }: { restaurantId: string; menu: PublicMenu }) {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    try {
-      setN(savedCartCount(localStorage.getItem(cartStorageKey(restaurantId)), menu));
-    } catch {
-      /* stockage refusé (navigation privée) : pas de barre */
-    }
-  }, [restaurantId, menu]);
+  const n = useSavedCount(restaurantId, menu);
   if (n === 0) return null;
   return (
     <BottomBar>
-      <Link href={`/commander/${restaurantId}`} className={`${primary} flex w-full items-center justify-center`}>
-        Voir mon panier ({n} {n > 1 ? "plats" : "plat"})
+      <Link href={cartLink(restaurantId)} className={`${primary} flex w-full items-center justify-center`}>
+        Voir mon panier ({plats(n)})
       </Link>
     </BottomBar>
   );

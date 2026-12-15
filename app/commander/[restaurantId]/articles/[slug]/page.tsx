@@ -22,7 +22,7 @@ const load = cache(async (restaurantId: string, slug: string) => {
   const menu = await todaysMenu(restaurantId);
   const post = await readPublicPost(restaurantId, slug, menu ? dishesOfMenu(menu) : new Map());
   if (!post) notFound();
-  return { name, post };
+  return { name, post, menu };
 });
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -33,9 +33,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function ArticlePage({ params }: Params) {
   const { restaurantId, slug } = await params;
-  const { name, post } = await load(restaurantId, slug);
+  const { name, post, menu } = await load(restaurantId, slug);
   return (
-    <main className="mx-auto max-w-2xl pb-28">
+    <main className="mx-auto max-w-2xl pb-44">
       <TopBack href={`/commander/${restaurantId}/articles`} label="Tous les articles" />
       <article className="space-y-4 p-4" lang="fr">
         <header>
@@ -46,7 +46,7 @@ export default async function ArticlePage({ params }: Params) {
         {post.credit && <SourceCredit credit={post.credit} />}
         <ReportButton restaurantId={restaurantId} slug={post.slug} />
       </article>
-      <ReadAndMenuBar restaurantId={restaurantId} slug={post.slug} />
+      <ReadAndMenuBar restaurantId={restaurantId} slug={post.slug} menu={menu} />
     </main>
   );
 }

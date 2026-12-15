@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { euro } from "@/lib/site-orders/cart";
+import { dishLink } from "@/lib/site-orders/dish-link";
 import type { PublicBlock } from "@/lib/restaurant-posts/view";
 import { ghost } from "../ui";
 
 // Le corps d'un article (ADR 0111 §4), tel que le client le lit. La console s'en sert pour l'aperçu : « ce que tes
 // clients liront » est le même rendu. Texte simple : ni HTML ni lien. Le prix d'un plat vient de la carte.
 //
-// « Choisir ce plat » ramène à la page de commande avec `?plat=<id>` ; la fiche du plat s'ouvrira quand la page de
-// commande lira ce paramètre. `restaurantId` absent = aperçu : le bouton est montré sans mener nulle part.
+// « Choisir ce plat » ramène à la page de commande avec `?plat=<id>` ; la page de commande ouvre la fiche de ce plat
+// (lib/site-orders/dish-link.ts). `restaurantId` absent = aperçu : le bouton est montré sans mener nulle part.
 
 export function ArticleBody({ blocks, restaurantId }: { blocks: PublicBlock[]; restaurantId?: string }) {
   return (
@@ -37,7 +38,7 @@ export function ArticleBody({ blocks, restaurantId }: { blocks: PublicBlock[]; r
               {b.dish.imageUrl && /* eslint-disable-next-line @next/next/no-img-element */ <img src={b.dish.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />}
             </div>
             {restaurantId ? (
-              <Link href={`/commander/${restaurantId}?plat=${b.dish.id}`} className={`${ghost} flex w-full items-center justify-center`}>Choisir ce plat</Link>
+              <Link href={dishLink(restaurantId, b.dish.id)} className={`${ghost} flex w-full items-center justify-center`}>Choisir ce plat</Link>
             ) : (
               <span aria-hidden="true" className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-paper-border text-[15px] font-semibold text-ink-muted">Choisir ce plat</span>
             )}
