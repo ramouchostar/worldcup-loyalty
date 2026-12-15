@@ -1,0 +1,77 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette retrait ou livraison</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de l'écran de choix entre retrait et livraison, avec trois cas : dans la zone, hors zone, sous le minimum.</h2>
+<style>
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px 16px 14px}
+.seg{display:flex;border:0.5px solid var(--border-strong);border-radius:var(--radius);overflow:hidden;margin:10px 0 12px}
+.seg button{flex:1;border:0;border-radius:0;background:transparent;padding:9px 6px;font-size:14px}
+.seg button.on{background:#6B7C3F;color:#fff;font-weight:500}
+.row{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+.lbl{font-size:12px;color:var(--text-secondary);margin:8px 0 3px;display:block}
+.note{font-size:12px;border-radius:var(--radius);padding:8px 10px;margin:8px 0}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:10px}
+.cta.off{background:var(--bg-neutral);color:var(--text-secondary)}
+.cas button{font-size:13px;padding:6px 10px;margin:0 4px 0 0}
+.cas button.on{border-color:#6B7C3F;color:#6B7C3F;font-weight:500}
+</style>
+<div class="cas" style="text-align:center;margin:0 0 12px">
+<button id="c1" class="on" onclick="setCas(1)">Dans la zone</button><button id="c2" onclick="setCas(2)">Hors zone</button><button id="c3" onclick="setCas(3)">Sous le minimum</button>
+</div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px">
+<div class="ph">
+<div style="font-size:13px;color:var(--text-secondary)">Belchicken Kraainem · ouvert jusqu'à 22 h</div>
+<div style="font-size:18px;font-weight:500;margin-top:2px">Ton panier</div>
+<div class="seg"><button id="bR" onclick="setMode('R')">Retrait au comptoir</button><button id="bL" class="on" onclick="setMode('L')">Livraison</button></div>
+<div style="font-size:14px">
+<div class="row"><span>1 × Menu burger</span><span id="p1">12,50 €</span></div>
+<div class="row"><span>1 × Nuggets (6)</span><span>5,50 €</span></div>
+</div>
+<div id="liv">
+<span class="lbl">Adresse de livraison</span>
+<input id="adr" style="width:100%" value="Rue de l'Exemple 12, 1950 Kraainem" aria-label="Adresse de livraison">
+<span class="lbl">Étage, sonnette, indications</span>
+<input style="width:100%" placeholder="2e étage, sonnette Dupont" aria-label="Indications">
+<span class="lbl">Téléphone (pour le livreur)</span>
+<input style="width:100%" placeholder="0470 12 34 56" aria-label="Téléphone">
+<div id="zone" class="note" style="background:var(--bg-success);color:var(--text-success)"></div>
+</div>
+<div id="ret" style="display:none"><div class="note" style="background:var(--bg-neutral);color:var(--text-secondary)">Tu retires ta commande au comptoir, vers 19 h 15. Tu règles sur place.</div></div>
+<div style="border-top:0.5px solid var(--border);margin-top:8px;padding-top:8px">
+<div class="row"><span>Sous-total</span><span id="st">18,00 €</span></div>
+<div class="row" id="rf"><span>Frais de livraison</span><span id="fr">2,50 €</span></div>
+<div class="row" style="font-weight:500;font-size:16px"><span>Total</span><span id="tt">20,50 €</span></div>
+<div id="inf" style="font-size:12px;color:var(--text-secondary);margin-top:4px"></div>
+</div>
+<div id="warn" class="note" style="display:none"></div>
+<button id="go" class="cta">Envoyer ma commande</button>
+<div id="pay" style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:6px"></div>
+</div>
+</div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px">Exemple de maquette : prix, rayon, frais et délais sont fictifs et réglés par le restaurateur.</div>
+<script>
+var mode='L',cas=1;
+function setMode(m){mode=m;draw()}
+function setCas(c){cas=c;['c1','c2','c3'].forEach(function(i,k){document.getElementById(i).className=(k+1==c)?'on':''});draw()}
+function e(id){return document.getElementById(id)}
+function eur(n){return n.toFixed(2).replace('.',',')+' €'}
+function draw(){
+e('bR').className=mode=='R'?'on':'';e('bL').className=mode=='L'?'on':'';
+var sub=cas==3?9.5:18;e('p1').textContent=cas==3?'4,00 €':'12,50 €';
+e('st').textContent=eur(sub);
+var live=mode=='L';
+e('liv').style.display=live?'block':'none';e('ret').style.display=live?'none':'block';e('rf').style.display=live?'flex':'none';
+var fee=live?2.5:0;e('fr').textContent=eur(fee);e('tt').textContent=eur(sub+fee);
+var z=e('zone'),w=e('warn'),go=e('go');w.style.display='none';go.className='cta';go.disabled=false;
+var ok=true;
+if(live){
+if(cas==2){e('adr').value="Avenue de la Gare 40, 1200 Woluwe";z.style.cssText='background:var(--bg-danger);color:var(--text-danger)';z.textContent='Cette adresse est hors de la zone de livraison (3 km autour du restaurant). Tu peux retirer ta commande au comptoir.';ok=false}
+else{e('adr').value="Rue de l'Exemple 12, 1950 Kraainem";z.style.cssText='background:var(--bg-success);color:var(--text-success)';z.textContent='Ton adresse est dans la zone de livraison. Délai annoncé : 35 à 45 minutes.'}
+if(cas==3){w.style.display='block';w.style.cssText='display:block;background:var(--bg-warning);color:var(--text-warning)';w.textContent='Commande minimum pour la livraison : 15,00 €. Il te manque 5,50 €.';ok=false}
+e('inf').textContent='Tu règles à la porte, au livreur. Ton adresse est gardée 30 jours, puis effacée.';
+e('pay').textContent='Paiement en ligne : pas encore disponible.';
+} else {e('inf').textContent='';e('pay').textContent='Tu règles au comptoir.'}
+if(!ok){go.className='cta off'}
+go.textContent=live?(ok?'Envoyer ma commande':(cas==2?'Adresse hors zone':'Minimum non atteint')):'Envoyer ma commande';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
