@@ -1,0 +1,62 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette cas payé en ligne</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette du parcours d'une commande payée en ligne : choix du paiement, paiement refusé, suivi, annulation avec remboursement et ticket de cuisine.</h2>
+<style>
+.tb{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 12px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px 16px 14px;font-size:14px}
+.paper{width:300px;margin:0 auto;background:#fff;color:#111;font-family:var(--font-mono);font-size:12px;line-height:1.45;padding:14px 12px;border:0.5px solid var(--border-strong)}
+.inv{background:#111;color:#fff;text-align:center;padding:3px 0;font-size:14px;font-weight:500;margin:2px 0}
+.sep{border-top:1px dashed #111;margin:6px 0}
+.sec{border-top:0.5px solid var(--border);padding:9px 0}
+.r{display:flex;justify-content:space-between;padding:2px 0}
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.note{border-radius:var(--radius);padding:9px 11px;font-size:13px;margin:8px 0;line-height:1.5}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:8px}
+.pm{display:flex;justify-content:space-between;align-items:center;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:9px 11px;margin:6px 0;width:100%;text-align:left;font-size:14px;background:transparent}
+.pm.on{border:1.5px solid #6B7C3F;background:var(--surface-1)}
+</style>
+<div class="tb" id="tb"><button class="on" onclick="v(0)">Paiement</button><button onclick="v(1)">Paiement refusé</button><button onclick="v(2)">Suivi</button><button onclick="v(3)">Annulation</button><button onclick="v(4)">Ticket de cuisine</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px"><div id="sc"></div></div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives, aucun vrai paiement. Le délai de remboursement est non vérifié (dépend du prestataire).</div>
+<script>
+var cur=0,mth=0;
+function e(i){return document.getElementById(i)}
+function v(n){cur=n;var b=e('tb').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+function pm(n){mth=n;draw()}
+function draw(){
+var h='';
+if(cur==0){
+h='<div class="ph"><div class="s">Belchicken Kraainem · retrait vers 19 h 15</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Paiement</div>'
++'<div class="r"><span>1 × Menu burger, 2 × Frites moyennes</span><span>18,00 €</span></div>'
++'<div class="r" style="font-weight:500;font-size:16px"><span>Total à payer</span><span>18,00 €</span></div>'
++'<div class="sec"><div class="s" style="margin-bottom:4px">Moyens de paiement acceptés : Bancontact, cartes.</div>'
++'<button class="pm'+(mth==0?' on':'')+'" onclick="pm(0)"><span>Bancontact</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button>'
++'<button class="pm'+(mth==1?' on':'')+'" onclick="pm(1)"><span>Carte bancaire</span><i class="ti ti-chevron-right" aria-hidden="true"></i></button></div>'
++'<div class="s">Ton paiement est traité par un prestataire sécurisé. Nous ne voyons pas ta carte.</div>'
++'<button class="cta">Commander avec obligation de paiement</button>'
++'<div class="s" style="text-align:center;margin-top:6px"><u>Conditions de vente</u> · <u>Remboursement</u></div></div>';
+} else if(cur==1){
+h='<div class="ph"><div class="s">Belchicken Kraainem · N° 0147</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Paiement non abouti</div>'
++'<div class="note" style="background:var(--bg-danger);color:var(--text-danger)">Ton paiement a été refusé. Rien n\'a été débité et ta commande n\'est pas envoyée au restaurant.</div>'
++'<div class="s">Ton panier est gardé. Tu peux réessayer avec un autre moyen de paiement.</div>'
++'<button class="cta">Réessayer le paiement</button><button class="pm" style="justify-content:center;margin-top:8px">Retour au panier</button></div>';
+} else if(cur==2){
+h='<div class="ph"><div class="s">Belchicken Kraainem · N° 0147</div><div style="font-size:18px;font-weight:500;margin:2px 0 2px">Commande payée</div><div style="font-size:13px;color:var(--text-secondary)">Payée par Bancontact · 18,00 € · retrait vers 19 h 15</div>'
++'<div class="note" style="background:var(--bg-success);color:var(--text-success)">Tu n\'as rien à payer au comptoir. Montre ton prénom et le numéro 0147.</div>'
++'<div class="s">Envoyée veut dire enregistrée, pas lue. Sans nouvelles au bout de 10 minutes, appelle le restaurant.</div>'
++'<button class="pm" style="justify-content:center;margin-top:10px">Appeler le restaurant</button>'
++'<div class="s" style="margin-top:6px;text-align:center">Reçu de paiement envoyé par e-mail.</div></div>';
+} else if(cur==3){
+h='<div class="ph"><div class="s">Belchicken Kraainem · N° 0147</div><div style="font-size:18px;font-weight:500;margin:2px 0 2px">Commande annulée</div><div style="font-size:13px;color:var(--text-secondary)">Annulée à 18:57</div>'
++'<div class="note" style="background:var(--bg-danger);color:var(--text-danger)">Le restaurant a annulé ta commande : plat indisponible.</div>'
++'<div class="note" style="background:var(--bg-neutral);color:var(--text-primary)"><b style="font-weight:500">Remboursement de 18,00 €</b><br>Demandé automatiquement, sur le moyen de paiement utilisé. Le délai dépend de ta banque.</div>'
++'<button class="cta">Commander à nouveau</button></div>';
+} else {
+h='<div class="paper"><div class="inv">COMMANDE DU SITE · PAYÉE EN LIGNE</div><div style="text-align:center">N° 0147 · Coin : friture</div><div class="sep"></div><div style="font-size:22px;font-weight:500">AMINA</div><div>Retrait vers 19:15</div><div class="sep"></div><div>1 x MENU BURGER</div><div>     SANS CORNICHON</div><div>2 x FRITES MOYENNES</div><div class="sep"></div><div class="inv">DEJA PAYE : NE RIEN ENCAISSER</div><div style="text-align:center">18,00 EUR · Bancontact</div></div>';
+}
+e('sc').innerHTML=h;
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
