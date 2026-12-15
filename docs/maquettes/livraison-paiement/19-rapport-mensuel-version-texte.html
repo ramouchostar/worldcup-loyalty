@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>maquette_rapport_mensuel_version_texte</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la version texte brut de l'e-mail mensuel de novembre, avec les en-têtes et la largeur maximale des lignes.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.hd{font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:8px}
+.tx{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:16px 18px;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto;color:var(--text-primary)}
+</style>
+<div class="hd"><b style="font-weight:500">De :</b> Boosteats &lt;equipe@boosteats.be&gt;<br><b style="font-weight:500">Objet :</b> Ton mois de commandes du site : novembre<br><b style="font-weight:500">Format :</b> texte brut (alternative de l'e-mail en HTML)</div>
+<div class="tx" id="t"></div>
+<div class="s" id="m" style="margin-top:8px"></div>
+<div class="s" style="margin-top:4px">Exemple de maquette : valeurs fictives. L'adresse du lien suit le modèle des pages de la console et n'est pas arrêtée.</div>
+<script>
+var L=[
+"Ton mois de commandes du site : novembre",
+"Belchicken Kraainem, du 1er au 30 novembre",
+"",
+"724 commandes reçues",
+"665 commandes remises",
+"Total des remises : 11 920 €",
+"Panier moyen : 17,92 €",
+"",
+"Par rapport à octobre : +12 % de commandes reçues (648 en octobre).",
+"",
+"Comment tes clients ont payé",
+"----------------------------",
+"- Payées en ligne : 301 (42 %)",
+"- À payer au comptoir : 228 (31 %)",
+"- À payer à la porte : 195 (27 %)",
+"- Paiements en ligne aboutis : 89 %",
+"",
+"Remboursements",
+"--------------",
+"- 15 remboursements, 232 € au total",
+"",
+"Tes trois plats du mois",
+"-----------------------",
+"1. Frites moyennes : 331",
+"2. Menu burger : 212",
+"3. Nuggets (6) : 168",
+"",
+"À vérifier",
+"----------",
+"- Encaissements à la porte non confirmés : 8 commandes",
+"- Commandes payées jamais retirées : 3 commandes",
+"",
+"Voir le rapport complet :",
+"https://www.boosteats.be/admin/kraainem/commandes-du-site/rapport",
+"",
+"Ce rapport ne contient aucun nom ni aucune adresse de client.",
+"",
+"-- ",
+"Tu reçois ce message parce que tu es propriétaire de Belchicken",
+"Kraainem sur Boosteats et que les commandes du site sont ouvertes",
+"chez toi. Il part une fois par mois, le premier jour du mois.",
+"Pour ne plus le recevoir, réponds « stop » à ce message."
+];
+document.getElementById('t').textContent=L.join('\n');
+var mx=0,w='';L.forEach(function(l){if(l.length>mx){mx=l.length;w=l}});
+document.getElementById('m').textContent='Ligne la plus longue : '+mx+' caractères'+(mx>72?' (le lien d\'adresse, qui ne se coupe pas)':'')+'. Le reste tient en 72 caractères, comme un e-mail texte classique.';
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
