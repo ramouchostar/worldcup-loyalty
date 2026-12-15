@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>maquette_console_fiche_commande_rembourser</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la fiche d'une commande dans la console, avec le détail du paiement, l'historique et le bouton Rembourser, total ou partiel, avec motif et confirmation.</h2>
+<style>
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.t{font-size:15px;font-weight:500;margin-bottom:6px}
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.r{display:flex;justify-content:space-between;padding:3px 0;font-size:14px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.sim{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.ev{display:flex;gap:10px;font-size:13px;padding:3px 0}
+.ev span:first-child{color:var(--text-secondary);min-width:44px}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.box{border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:12px;margin-top:10px;background:var(--surface-1)}
+</style>
+<div class="sim"><span class="s">Simuler :</span><span id="sp"></span><span id="ss"></span></div>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+<div><div class="s">Commandes du site · Belchicken Kraainem</div><div style="font-size:20px;font-weight:500">Commande N° 0147 · Amina</div></div>
+<span class="tag" id="stg"></span></div>
+
+<div class="card">
+<div class="t">Commande</div>
+<div class="s" id="sv"></div>
+<div style="margin-top:8px">
+<div class="r"><span>1 × Menu burger<div class="s">Sauce samouraï · sans cornichon</div></span><span>12,50 €</span></div>
+<div class="r"><span>2 × Frites moyennes</span><span>5,50 €</span></div>
+<div class="r" style="border-top:0.5px solid var(--border);margin-top:4px"><span>Frais de livraison</span><span>2,50 €</span></div>
+<div class="r" style="font-weight:500"><span>Total</span><span>20,50 €</span></div></div>
+</div>
+
+<div class="card">
+<div class="t">Paiement</div>
+<div id="pay"></div>
+<div id="act"></div>
+</div>
+
+<div class="card">
+<div class="t">Historique</div>
+<div id="hist"></div>
+</div>
+<div class="s">Exemple de maquette : valeurs fictives, aucun vrai remboursement.</div>
+
+<script>
+var P=0,ST=0,refunded=0,log=[],confirming=false,TOTAL=20.50;
+var STS=['Prête','Remise'];
+function e(i){return document.getElementById(i)}
+function eur(n){return n.toFixed(2).replace('.',',')+' €'}
+function sel(id,arr,cur,fn){e(id).innerHTML=arr.map(function(a,i){return '<button class="'+(i==cur?'on':'')+'" onclick="'+fn+'('+i+')">'+a+'</button>'}).join('')}
+function sp(n){P=n;refunded=0;log=[];confirming=false;draw()}
+function ss(n){ST=n;draw()}
+function draw(){
+sel('sp',['Payée en ligne','Payée à la porte'],P,'sp');sel('ss',['Prête','Remise'],ST,'ss');
+e('stg').textContent=STS[ST];
+e('sv').textContent='Livraison · vers 19 h 20 · Rue de l\'Exemple 12, 1950 Kraainem · Tél. 0470 12 34 56';
+var left=Math.round((TOTAL-refunded)*100)/100;
+var h='';
+if(P==0){
+h+='<div class="r"><span>Payée en ligne</span><span>Bancontact · '+eur(TOTAL)+'</span></div><div class="s">Reçue le 2/12 à 18:38 · référence PAY-0147-DEMO</div>';
+if(refunded>0)h+='<div class="r" style="margin-top:6px"><span>Déjà remboursé</span><span>'+eur(refunded)+'</span></div><div class="r" style="font-weight:500"><span>Reste</span><span>'+eur(left)+'</span></div>';
+e('pay').innerHTML=h;
+if(left<=0){e('act').innerHTML='<div class="s" style="margin-top:8px">Cette commande est entièrement remboursée.</div>'}
+else if(!confirming){e('act').innerHTML='<button style="margin-top:10px" onclick="open_()">Rembourser</button>'}
+else{e('act').innerHTML='<div class="box"><div class="t" style="font-size:14px">Rembourser Amina</div>'
++'<div class="s">Le montant revient sur son moyen de paiement. Un remboursement ne se défait pas.</div>'
++'<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="s">Montant</label><input id="am" type="number" step="0.5" min="0" value="'+left.toFixed(2)+'" style="width:100px;text-align:right" oninput="e(\'er\').textContent=\'\'"><span class="s">sur '+eur(left)+' restant</span></div>'
++'<div style="margin-top:8px"><label class="s">Motif (obligatoire)</label><br><select id="mo" style="width:100%" onchange="e(\'er\').textContent=\'\'"><option value="">Choisir un motif</option><option>Plat manquant</option><option>Erreur de préparation</option><option>Livraison trop tardive</option><option>Commande annulée par le restaurant</option><option>Autre</option></select></div>'
++'<div id="er" style="font-size:12px;color:var(--text-danger);margin-top:6px"></div>'
++'<div style="display:flex;gap:8px;margin-top:10px"><button class="pri" onclick="go('+left+')">Confirmer le remboursement</button><button onclick="cancel_()">Annuler</button></div></div>'}
+} else {
+h+='<div class="r"><span>Payée à la porte</span><span>'+eur(TOTAL)+'</span></div><div class="s">Encaissée par le livreur. Aucun paiement en ligne : rien à rembourser ici.</div>';
+e('pay').innerHTML=h;e('act').innerHTML='<div class="s" style="margin-top:8px">Si tu rends de l\'argent à la porte, note-le dans l\'historique.</div><button style="margin-top:8px" onclick="note()">Ajouter une note</button>'}
+var ev=[['18:38','Commande envoyée'],P==0?['18:38','Paiement reçu, '+eur(TOTAL)]:['18:38','À encaisser à la porte'],['18:52','Prête'],['19:10','Livreur parti']];
+if(ST==1)ev.push(['19:22','Remise au client']);
+log.forEach(function(l){ev.push(l)});
+e('hist').innerHTML=ev.map(function(x){return '<div class="ev"><span>'+x[0]+'</span><span>'+x[1]+'</span></div>'}).join('');
+}
+function open_(){confirming=true;draw()}
+function cancel_(){confirming=false;draw()}
+function go(left){
+var a=parseFloat(e('am').value),m=e('mo').value;
+if(!(a>0)){e('er').textContent='Entre un montant supérieur à 0.';return}
+if(a>left+0.001){e('er').textContent='Le montant dépasse le reste à rembourser ('+eur(left)+').';return}
+if(!m){e('er').textContent='Choisis un motif.';return}
+a=Math.round(a*100)/100;refunded=Math.round((refunded+a)*100)/100;
+log.push(['19:35','Remboursement de '+eur(a)+' · '+m+' · par le gérant']);
+confirming=false;draw();
+}
+function note(){log.push(['19:36','Note du restaurant ajoutée']);draw()}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>

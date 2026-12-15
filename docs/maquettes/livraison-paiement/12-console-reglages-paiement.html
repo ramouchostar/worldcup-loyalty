@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>maquette_console_reglages_paiement</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la page console des réglages de paiement : état du compte de paiement, mode de paiement par service, moyens acceptés, remboursements et garde-fous, avec simulation de l'état du compte.</h2>
+<style>
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.t{font-size:15px;font-weight:500;margin-bottom:2px}
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:0.5px solid var(--border);font-size:14px}
+.f:first-of-type{border-top:0}
+.f select{width:210px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.sim{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--border-stronger);position:relative;border:0;padding:0;flex:none}
+.sw.on{background:var(--text-primary)}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface-2)}
+.sw.on i{left:21px}
+.dis{opacity:.5;pointer-events:none}
+</style>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+<div><div class="s">Commandes du site · Belchicken Kraainem</div><div style="font-size:20px;font-weight:500">Paiements</div></div>
+<span class="tag">Gérant et manager</span></div>
+
+<div class="sim"><span class="s">Simuler le compte :</span><button class="on" onclick="acc(0)">Non connecté</button><button onclick="acc(1)">En vérification</button><button onclick="acc(2)">Connecté</button></div>
+
+<div class="card">
+<div class="t">Compte de paiement</div>
+<div class="s" style="margin-bottom:8px">Les paiements en ligne arrivent sur ton compte, à ton nom. Boosteats ne détient jamais ton argent.</div>
+<div class="f"><span id="as">Aucun compte connecté</span><span id="ab"></span></div>
+<div id="ad" class="s" style="margin-top:4px"></div>
+</div>
+
+<div class="card">
+<div class="t">Comment tes clients paient</div>
+<div class="s" style="margin-bottom:6px">Un mode par type de service. Les modes en ligne s'ouvrent quand ton compte est connecté.</div>
+<div class="f"><span>Retrait au comptoir</span><select id="m0" onchange="chk()"><option value="c">Au comptoir seulement</option><option value="o">En ligne seulement</option><option value="x">Au choix du client</option></select></div>
+<div class="f"><span>Livraison</span><select id="m1" onchange="chk()"><option value="c">À la porte seulement</option><option value="o">En ligne seulement</option><option value="x">Au choix du client</option></select></div>
+<div class="f"><span>Commande planifiée</span><select id="m2" onchange="chk()"><option value="c">Sur place ou à la porte</option><option value="o">En ligne seulement</option><option value="x">Au choix du client</option></select></div>
+<div id="mw" class="s" style="margin-top:6px"></div>
+</div>
+
+<div class="card" id="mc">
+<div class="t">Moyens de paiement en ligne</div>
+<div class="f"><span>Bancontact<div class="s">Frais par paiement : un montant fixe, environ 0,35 à 0,39 €</div></span><button class="sw on" id="s1" onclick="tg('s1')" aria-label="Bancontact"><i></i></button></div>
+<div class="f"><span>Cartes bancaires<div class="s">Frais par paiement : environ 1,5 à 1,8 % plus 0,25 €</div></span><button class="sw on" id="s2" onclick="tg('s2')" aria-label="Cartes bancaires"><i></i></button></div>
+<div class="s" style="margin-top:6px">Frais d'après les pages publiques de deux prestataires, lues le 2 décembre 2026 : indicatifs, jamais contractuels. Ils sont prélevés par le prestataire.</div>
+</div>
+
+<div class="card" id="rc">
+<div class="t">Remboursements</div>
+<div class="f"><span>Remboursement automatique si tu annules<div class="s">Une commande payée en ligne que tu annules est remboursée sur le moyen utilisé.</div></span><span class="tag">Toujours actif</span></div>
+<div class="f"><span>Remboursement d'une commande déjà remise<div class="s">Depuis la fiche de la commande, avec un motif noté.</div></span><span class="tag">Depuis la fiche</span></div>
+</div>
+
+<div class="card" style="background:var(--bg-warning);border-color:var(--border-warning)">
+<div style="font-size:14px;font-weight:500;color:var(--text-warning);margin-bottom:4px">Avant d'ouvrir le paiement en ligne</div>
+<div class="s" style="color:var(--text-warning)">Une vente payée en ligne doit sans doute être enregistrée dans ta caisse : demande à ton comptable. Tes conditions de vente et ta politique de remboursement doivent être lisibles par ton client.</div>
+<label class="s" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:var(--text-warning)"><input type="checkbox" id="ck" style="margin-top:2px" onchange="document.getElementById('msg').textContent=''">J'ai lu cet avertissement.</label>
+</div>
+
+<div style="display:flex;gap:8px;align-items:center"><button id="sv" onclick="sv()" style="background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)">Enregistrer</button><span id="msg" class="s"></span></div>
+<div class="s" style="margin-top:10px">Exemple de maquette : valeurs fictives, aucun prestataire choisi, rien n'est enregistré.</div>
+
+<script>
+var A=0,T={s1:1,s2:1};
+function e(i){return document.getElementById(i)}
+function acc(n){A=n;var b=document.querySelector('.sim').querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+function tg(id){T[id]=T[id]?0:1;e(id).className='sw'+(T[id]?' on':'')}
+function draw(){
+var st=['Aucun compte connecté','Compte en cours de vérification','Compte connecté'];
+var bt=['<button onclick="alert(\'Maquette : ouvre le formulaire du prestataire\')">Connecter mon compte</button>','<span class="tag">Vérification en cours</span>','<span class="tag">Versements actifs</span>'];
+var ds=['Tu ouvres ou relies un compte chez le prestataire de paiement : identité, société, compte bancaire. Les modes en ligne restent fermés tant que ce n\'est pas fait.','Le prestataire vérifie ton identité et ta société. Cela peut prendre quelques jours. Les modes en ligne s\'ouvrent à la fin.','Les paiements arrivent sur ton compte bancaire selon le calendrier du prestataire.'];
+e('as').textContent=st[A];e('ab').innerHTML=bt[A];e('ad').textContent=ds[A];
+var ok=A==2;
+['m0','m1','m2'].forEach(function(k){var s=e(k);for(var i=1;i<s.options.length;i++){s.options[i].disabled=!ok}if(!ok){s.value='c'}});
+e('mc').className='card'+(ok?'':' dis');e('rc').className='card'+(ok?'':' dis');
+chk();
+}
+function chk(){
+var any=['m0','m1','m2'].some(function(k){return e(k).value!='c'});
+e('mw').textContent=A==2?(any?'Les modes en ligne sont actifs. Ton client voit les moyens de paiement que tu as laissés allumés.':'Aucun mode en ligne : tout se règle sur place ou à la porte.'):'Modes en ligne fermés : connecte ton compte d\'abord.';
+}
+function sv(){
+var m=e('msg');
+var any=['m0','m1','m2'].some(function(k){return e(k).value!='c'});
+if(any&&!e('ck').checked){m.style.color='var(--text-danger)';m.textContent='Coche la case de l\'avertissement pour ouvrir le paiement en ligne.';return}
+if(any&&!T.s1&&!T.s2){m.style.color='var(--text-danger)';m.textContent='Laisse au moins un moyen de paiement allumé.';return}
+m.style.color='var(--text-secondary)';m.textContent='Réglages enregistrés.';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>

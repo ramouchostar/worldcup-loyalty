@@ -1,0 +1,50 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Escalade quand le gérant est injoignable</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette du réglage « Si je ne réponds pas » pour les alertes rouges, avec une chaîne d'escalade vers le manager, un contact de secours et l'équipe Boosteats, et une simulation du temps écoulé.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;max-width:620px}
+.t{font-size:15px;font-weight:500;margin-bottom:2px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:0.5px solid var(--border);font-size:14px}
+.f:first-of-type{border-top:0}
+.f small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.4}
+.f select{width:110px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.tag.ok{background:var(--bg-success);color:var(--text-success)}
+.tag.bad{background:var(--bg-danger);color:var(--text-danger)}
+.tag.wa{background:var(--bg-warning);color:var(--text-warning)}
+.st{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:14px}
+.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border-stronger);flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;background:var(--surface-2)}
+.dot.done{background:var(--text-primary);border-color:var(--text-primary);color:var(--surface-2)}
+.off{color:var(--text-muted)}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin-top:8px;background:var(--bg-danger);color:var(--text-danger)}
+input[type=range]{width:100%}
+</style>
+<div class="s">Accueil · Belchicken Kraainem · Alertes</div>
+<div style="font-size:20px;font-weight:500;margin-bottom:10px">Si je ne réponds pas</div>
+
+<div class="card"><div class="t">Qui est prévenu, et quand</div>
+<div class="s" style="margin-bottom:4px">Pour une alerte rouge qui touche l'argent (compte suspendu, remboursement refusé). Le délai compte depuis la première notification, tant que personne n'a ouvert l'alerte.</div>
+<div class="f"><span>Gérant<small>Tout de suite, sur tous ses appareils</small></span><span class="tag">0 min</span></div>
+<div class="f"><span>Manager<small>Il voit l'alerte et prévient le gérant, sans toucher à l'argent</small></span><select id="d1" onchange="draw()"><option value="10">après 10 min</option><option value="15" selected>après 15 min</option><option value="30">après 30 min</option></select></div>
+<div class="f"><span>Contact de secours<small>Jean Dupont · jean@exemple.be · reçoit un e-mail avec le problème, sans accès à la console</small></span><select id="d2" onchange="draw()"><option value="30" selected>après 30 min</option><option value="45">après 45 min</option><option value="60">après 60 min</option></select></div>
+<div class="f"><span>Équipe Boosteats<small>Elle appelle le gérant. Elle ne touche à aucun paiement.</small></span><select id="d3" onchange="draw()"><option value="60" selected>après 60 min</option><option value="90">après 90 min</option></select></div>
+<div class="s" style="margin-top:6px">Le contact de secours doit confirmer par un lien envoyé à son adresse avant d'être pris en compte. <span style="text-decoration:underline">Modifier le contact</span></div></div>
+
+<div class="card"><div class="t">Simulation</div>
+<div class="s" style="margin-bottom:4px">Compte de paiement suspendu à 17:42. Fais avancer le temps.</div>
+<div style="display:flex;align-items:center;gap:10px"><input id="sl" type="range" min="0" max="100" value="20" step="1" oninput="draw()"><b id="el" style="font-weight:500;min-width:78px;text-align:right"></b></div>
+<div id="tl" style="margin-top:6px"></div><div id="nt"></div></div>
+<div class="s">Exemple de maquette : valeurs fictives, aucun message n'est envoyé. Les délais et la chaîne d'escalade sont des propositions.</div>
+<script>
+function e(i){return document.getElementById(i)}
+function clock(m){var t=17*60+42+m;return Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60)}
+function draw(){
+var m=parseInt(e('sl').value),d1=parseInt(e('d1').value),d2=parseInt(e('d2').value),d3=parseInt(e('d3').value);
+e('el').textContent=m+' min · '+clock(m);
+var S=[[0,'Gérant prévenu','notification poussée et e-mail'],[d1,'Manager prévenu','il appelle le gérant'],[d2,'Contact de secours prévenu','e-mail, sans accès à la console'],[d3,'Équipe Boosteats prévenue','elle appelle le gérant']];
+e('tl').innerHTML=S.map(function(x){var dn=m>=x[0];return '<div class="st"><span class="dot'+(dn?' done':'')+'">'+(dn?'<i class="ti ti-check" aria-hidden="true"></i>':'')+'</span><span class="'+(dn?'':'off')+'">'+x[1]+' <span class="s">à '+clock(x[0])+' ('+x[0]+' min) · '+x[2]+'</span></span></div>'}).join('');
+e('nt').innerHTML=m>=1?'<div class="nt">Pendant ce temps, les paiements en ligne sont coupés : tes clients paient à la porte ou au comptoir. Rien n\'est perdu, rien n\'est débité.</div>':'';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>

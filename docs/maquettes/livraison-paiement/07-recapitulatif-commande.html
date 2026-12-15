@@ -1,0 +1,65 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette récapitulatif de commande</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette du récapitulatif de commande avant l'envoi, avec trois modes : livraison dès que possible, livraison planifiée, retrait.</h2>
+<style>
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px 16px 14px;font-size:14px}
+.modes{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
+.modes button{padding:6px 12px;font-size:13px}
+.modes button.on{border-color:var(--text-primary);font-weight:500}
+.sec{border-top:0.5px solid var(--border);padding:10px 0}
+.h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.h b{font-weight:500}
+.h a{font-size:12px;color:var(--text-secondary);text-decoration:underline;cursor:pointer}
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.r{display:flex;justify-content:space-between;padding:2px 0}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:10px}
+</style>
+<div class="modes" id="md"><button class="on" onclick="m(0)">Livraison, dès que possible</button><button onclick="m(1)">Livraison planifiée</button><button onclick="m(2)">Retrait</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px">
+<div class="ph">
+<div style="font-size:12px;color:var(--text-secondary)">Belchicken Kraainem</div>
+<div style="font-size:18px;font-weight:500;margin:2px 0 8px">Vérifie ta commande</div>
+
+<div class="sec" style="border-top:0"><div class="h"><b id="t1"></b><a>Modifier</a></div><div class="s" id="t2"></div></div>
+
+<div class="sec" id="adr"><div class="h"><b>Adresse</b><a>Modifier</a></div><div class="s">Rue de l'Exemple 12, 1950 Kraainem<br>2e étage, sonnette Dupont<br>Tél. 0470 12 34 56</div></div>
+
+<div class="sec"><div class="h"><b>Tes plats</b><a>Modifier</a></div>
+<div class="r"><span>1 × Menu burger</span><span>12,50 €</span></div>
+<div class="s" style="padding-left:14px;margin-bottom:4px">Sauce samouraï · sans cornichon</div>
+<div class="r"><span>2 × Frites moyennes</span><span>5,50 €</span></div>
+<div class="s" style="margin-top:4px">Allergènes : voir la fiche de chaque plat.</div></div>
+
+<div class="sec">
+<div class="r"><span>Sous-total</span><span>18,00 €</span></div>
+<div class="r" id="fr"><span>Frais de livraison</span><span>2,50 €</span></div>
+<div class="r" style="font-weight:500;font-size:16px;margin-top:2px"><span>Total à payer</span><span id="tt">20,50 €</span></div>
+<div class="s" style="margin-top:4px" id="pay"></div></div>
+
+<div class="s" style="margin-bottom:6px">Tu gagneras des points à la remise de ta commande.</div>
+<label class="s" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="ck" onchange="document.getElementById('er').textContent=''" style="margin-top:2px">J'ai lu les conditions et la manière dont mes données sont gardées (<span id="du">30 jours</span>).</label>
+<div id="er" style="font-size:12px;color:var(--text-danger);margin-top:4px"></div>
+<button class="cta" id="go" onclick="go()">Envoyer ma commande</button>
+<div id="ok" style="font-size:13px;text-align:center;margin-top:8px;color:var(--text-secondary)"></div>
+</div>
+</div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives. Le total vient du serveur, jamais du navigateur.</div>
+<script>
+var M=0;
+function e(i){return document.getElementById(i)}
+function m(n){M=n;var b=e('md').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';
+var L=n<2;
+e('adr').style.display=L?'block':'none';e('fr').style.display=L?'flex':'none';
+e('tt').textContent=L?'20,50 €':'18,00 €';
+e('t1').textContent=n==0?'Livraison dès que possible':n==1?'Livraison planifiée':'Retrait au comptoir';
+e('t2').textContent=n==0?'Environ 40 minutes, vers 19 h 20.':n==1?'Demain, jeudi 3/12, à 19:30.':'Vers 19 h 15, au comptoir.';
+e('pay').textContent=L?'Tu règles à la porte, au livreur (espèces ou terminal).':'Tu règles au comptoir.';
+e('du').textContent=L?'30 jours, adresse comprise':'30 jours';
+e('ok').textContent='';e('er').textContent='';
+}
+function go(){
+if(!e('ck').checked){e('er').textContent='Coche la case pour envoyer ta commande.';return}
+e('er').textContent='';e('ok').textContent='Commande envoyée, N° 0147. Si tu n\'as pas de nouvelles au bout de 10 minutes, appelle le restaurant.';
+}
+m(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alertes : vue du manager</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette de l'écran de choix des alertes vu par un manager, comparé à la vue du gérant, avec les alertes réservées au gérant grisées et un tableau de qui reçoit quoi.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sim{display:flex;gap:6px;align-items:center;margin-bottom:10px}
+.sim button{padding:6px 11px;font-size:13px}
+.sim button.on{border-color:var(--text-primary);font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;max-width:620px}
+.t{font-size:15px;font-weight:500;margin-bottom:2px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:0.5px solid var(--border);font-size:14px}
+.f:first-of-type{border-top:0}
+.f small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.4}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--border-stronger);position:relative;border:0;padding:0;flex:none}
+.sw.on{background:var(--text-primary)}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface-2)}
+.sw.on i{left:21px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.lk{opacity:.55}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+th{font-weight:500;color:var(--text-secondary);font-size:12px;padding:6px;text-align:center;border-bottom:0.5px solid var(--border-strong)}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 6px;border-bottom:0.5px solid var(--border);text-align:center}
+.sec td{font-weight:500;font-size:12px;color:var(--text-secondary);text-align:left;padding-top:12px}
+</style>
+<div class="sim"><span class="s">Voir comme :</span><button id="g" class="on" onclick="role(0)">Gérant</button><button id="m" onclick="role(1)">Manager</button></div>
+<div class="s">Accueil · Belchicken Kraainem</div>
+<div style="font-size:20px;font-weight:500;margin-bottom:10px">Choisir mes alertes</div>
+<div class="card" id="c1"></div>
+<div class="card" id="c2"></div>
+<div id="nt" class="s" style="max-width:620px;margin-bottom:12px"></div>
+<div class="card"><div class="t">Qui reçoit quoi</div>
+<table><colgroup><col style="width:60%"><col style="width:20%"><col style="width:20%"></colgroup><thead><tr><th>Alerte</th><th>Gérant</th><th>Manager</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="s">Exemple de maquette : valeurs fictives, rien n'est enregistré. La répartition entre gérant et manager est une proposition à valider.</div>
+<script>
+var R=0;
+var A=[
+['Commandes'],
+['Nouvelle commande',1,1],['Planifiée à lancer',1,1],['Demande d\'annulation d\'un client',1,1],
+['Alertes rouges'],
+['Paiements refusés à répétition',1,1],['Compte de paiement suspendu',1,0],['Remboursement refusé',1,0],
+['Alertes orange'],
+['Commande jamais retirée',1,1],['Encaissement à la porte non confirmé',1,1],['Carte contestée',1,0]
+];
+var S={n1:1,n2:1,n3:1,n5:0};
+function e(i){return document.getElementById(i)}
+function role(n){R=n;e('g').className=n?'':'on';e('m').className=n?'on':'';draw()}
+function tg(k){S[k]=S[k]?0:1;draw()}
+function sw(k){return '<button class="sw'+(S[k]?' on':'')+'" onclick="tg(\''+k+'\')" aria-label="'+k+'"><i></i></button>'}
+function draw(){
+e('c1').innerHTML='<div class="t">Commandes</div><div class="f"><span>Nouvelle commande<small>Dès qu\'elle est enregistrée</small></span>'+sw('n1')+'</div><div class="f"><span>Planifiée à lancer<small>Au moment de préparer</small></span>'+sw('n2')+'</div><div class="f"><span>Demande d\'annulation d\'un client<small>'+(R?'Tu peux la refuser. Si tu l\'acceptes, le remboursement part au nom du restaurant.':'À traiter avant le retrait')+'</small></span>'+sw('n3')+'</div>';
+var h='<div class="t">Paiement et suivi</div>';
+h+='<div class="f"><span>Paiements refusés à répétition<small>Alerte rouge : toujours active</small></span><span class="tag">Toujours active</span></div>';
+if(R){
+h+='<div class="f lk"><span>Compte de paiement suspendu<small>Réservé au gérant. Il est prévenu.</small></span><span class="tag">Réservé au gérant</span></div>';
+h+='<div class="f lk"><span>Remboursement refusé<small>Réservé au gérant. Il est prévenu.</small></span><span class="tag">Réservé au gérant</span></div>';
+} else {
+h+='<div class="f"><span>Compte de paiement suspendu<small>Alerte rouge : toujours active</small></span><span class="tag">Toujours active</span></div>';
+h+='<div class="f"><span>Remboursement refusé<small>Alerte rouge : toujours active</small></span><span class="tag">Toujours active</span></div>';}
+h+='<div class="f"><span>Alertes orange<small>Retrait oublié, encaissement non confirmé'+(R?'':', carte contestée')+'</small></span>'+sw('n5')+'</div>';
+e('c2').innerHTML=h;
+e('nt').textContent=R?'Les montants, les remboursements, les réglages de paiement et le compte de paiement sont réservés au gérant.':'';
+e('tb').innerHTML=A.map(function(a){if(a.length==1)return '<tr class="sec"><td colspan="3">'+a[0]+'</td></tr>';return '<tr><td>'+a[0]+'</td><td>'+(a[1]?'Oui':'—')+'</td><td>'+(a[2]?'Oui':'—')+'</td></tr>'}).join('');
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>

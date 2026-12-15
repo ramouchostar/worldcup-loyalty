@@ -1,0 +1,71 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette console : activer la livraison</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la page console où le restaurateur active la livraison et règle zone, minimum, frais, délai et horaires, avec un aperçu de ce que voit le client.</h2>
+<style>
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:0.5px solid var(--border);font-size:14px}
+.f:first-of-type{border-top:0}
+.f small{display:block;font-size:12px;color:var(--text-secondary)}
+.f input[type=number]{width:84px;text-align:right}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--border-stronger);position:relative;border:0;padding:0;flex:none}
+.sw.on{background:var(--text-primary)}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface-2)}
+.sw.on i{left:21px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary)}
+.dis{opacity:.45;pointer-events:none}
+</style>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+<div><div style="font-size:12px;color:var(--text-secondary)">Commandes du site · Belchicken Kraainem</div><div style="font-size:20px;font-weight:500">Livraison</div></div>
+<span class="tag">Gérant et manager</span></div>
+
+<div class="card">
+<div class="f"><div>Proposer la livraison<small>Désactivée : tes clients ne voient que le retrait au comptoir.</small></div><button id="sw" class="sw" onclick="tg()" aria-label="Proposer la livraison"><i></i></button></div>
+<div class="f"><div>Qui livre<small>Tes propres livreurs. Aucun prestataire n'est relié.</small></div><span class="tag">Mon équipe</span></div>
+</div>
+
+<div id="cfg" class="card dis">
+<div class="f"><div>Zone de livraison<small>Rayon autour du restaurant</small></div><span><input id="km" type="number" value="3" min="1" max="10" step="1" oninput="up()"> km</span></div>
+<div class="f"><div>Commande minimum<small>Plats seulement, frais exclus</small></div><span><input id="mn" type="number" value="15" min="0" step="1" oninput="up()"> €</span></div>
+<div class="f"><div>Frais de livraison<small>Un montant fixe, payé par le client</small></div><span><input id="fr" type="number" value="2.5" min="0" step="0.5" oninput="up()"> €</span></div>
+<div class="f"><div>Délai annoncé<small>Du départ de la commande à la porte</small></div><span><input id="dl" type="number" value="40" min="15" step="5" oninput="up()"> min</span></div>
+<div class="f"><div>Livraison jusqu'à<small>Dernière commande acceptée</small></div><span><input id="hh" type="text" value="21:30" style="width:84px;text-align:right" oninput="up()"></span></div>
+<div class="f"><div>Pause livraison<small>Coupe la livraison, garde le retrait (coup de feu, pas de livreur)</small></div><button id="ps" class="sw" onclick="pz()" aria-label="Pause livraison"><i></i></button></div>
+</div>
+
+<div id="prev" class="card dis">
+<div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">Ce que voit ton client</div>
+<div id="pv" style="font-size:14px;line-height:1.6"></div>
+</div>
+
+<div class="card" style="background:var(--bg-warning);border-color:var(--border-warning)">
+<div style="font-size:14px;font-weight:500;color:var(--text-warning);margin-bottom:4px">Avant d'ouvrir la livraison</div>
+<div style="font-size:13px;color:var(--text-warning);line-height:1.6">Tu es responsable de tes livreurs : assurance et statut à vérifier avec ton comptable. L'adresse du client est gardée 30 jours puis effacée ; elle n'est vue que par toi et le livreur. Le paiement reste à la porte.</div>
+<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:8px;color:var(--text-warning)"><input id="ck" type="checkbox" onchange="up()" style="margin-top:2px">J'ai lu et je veux proposer la livraison.</label>
+</div>
+
+<div style="display:flex;gap:8px;align-items:center">
+<button id="sv" onclick="sv()" style="background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)">Enregistrer</button>
+<span id="msg" style="font-size:13px;color:var(--text-secondary)"></span></div>
+<div style="font-size:12px;color:var(--text-secondary);margin-top:10px">Exemple de maquette : valeurs fictives. Un ticket de livraison (adresse, indications, départ) sortira sur l'imprimante, distinct de « COMMANDE DU SITE ».</div>
+
+<script>
+var on=false,pause=false;
+function e(i){return document.getElementById(i)}
+function tg(){on=!on;e('sw').className='sw'+(on?' on':'');e('cfg').className='card'+(on?'':' dis');e('prev').className='card'+(on?'':' dis');up()}
+function pz(){pause=!pause;e('ps').className='sw'+(pause?' on':'');up()}
+function eur(n){return Number(n).toFixed(2).replace('.',',')+' €'}
+function up(){
+var t;
+if(!on){t='Retrait au comptoir seulement.'}
+else if(pause){t='Retrait au comptoir. <span style="color:var(--text-secondary)">La livraison est en pause : ton client voit « Livraison indisponible pour le moment ».</span>'}
+else{t='<b style="font-weight:500">Retrait au comptoir</b> ou <b style="font-weight:500">Livraison</b><br>Livraison dans un rayon de '+e('km').value+' km, minimum '+eur(e('mn').value)+', frais '+eur(e('fr').value)+'.<br>Délai annoncé : environ '+e('dl').value+' minutes. Commande de livraison jusqu\'à '+e('hh').value+'.'}
+e('pv').innerHTML=t;
+}
+function sv(){
+var m=e('msg');
+if(on&&!e('ck').checked){m.style.color='var(--text-danger)';m.textContent='Coche la case ci-dessus pour proposer la livraison.';return}
+if(on&&(Number(e('mn').value)<0||Number(e('fr').value)<0||!/^\d{1,2}:\d{2}$/.test(e('hh').value))){m.style.color='var(--text-danger)';m.textContent='Vérifie les montants et l\'heure (format 21:30).';return}
+m.style.color='var(--text-secondary)';m.textContent=on?'Réglages enregistrés.':'Livraison désactivée.';
+}
+up();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>

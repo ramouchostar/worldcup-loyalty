@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Console : annulation par le client</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette de la console du restaurateur quand un client annule une commande planifiée payée : annulation avant lancement avec remboursement automatique, et demande tardive à accepter ou refuser.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.t{font-size:15px;font-weight:500;margin-bottom:6px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:0.5px solid var(--border);font-size:14px}
+.r:first-of-type{border-top:0}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.tag.ok{background:var(--bg-success);color:var(--text-success)}
+.tag.wa{background:var(--bg-warning);color:var(--text-warning)}
+.nt{border-radius:var(--radius);padding:10px 12px;font-size:13px;line-height:1.5;margin:8px 0;background:var(--bg-neutral)}
+.nt.ok{background:var(--bg-success);color:var(--text-success)}
+.nt.wa{background:var(--bg-warning);color:var(--text-warning)}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.ev{display:flex;gap:10px;font-size:13px;padding:3px 0}
+.ev span:first-child{color:var(--text-secondary);min-width:44px}
+</style>
+<div class="tb" id="tb"><button class="on" onclick="v(0)">Avant le lancement</button><button onclick="v(1)">Demande tardive</button></div>
+<div id="sc"></div>
+<div class="s">Exemple de maquette : valeurs fictives, aucun vrai remboursement. L'annulation par le client n'existe pas encore.</div>
+<script>
+var st=0,motif='';
+function e(i){return document.getElementById(i)}
+function v(n){st=0;motif='';var b=e('tb').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw(n)}
+function act(a){st=a;draw(1)}
+function draw(n){
+var h='';
+if(n==0){
+h='<div class="card"><div class="t">Commande annulée par le client</div>'
++'<div class="nt ok">N° 0152 · Amina · retrait demain 19:30. Annulée à 17:52, avant le lancement. <b style="font-weight:500">Remboursement de 18,00 € fait automatiquement.</b> Rien à préparer, aucun ticket n\'est sorti.</div>'
++'<div class="s">Le bandeau reste jusqu\'à « J\'ai vu ». Un seul son discret à l\'arrivée.</div></div>'
++'<div class="card"><div class="t">Planifiées</div>'
++'<div class="r"><span>Jeudi 3/12 · 19:00 · N° 0149 · Karim</span><span class="tag ok">Payée en ligne</span></div>'
++'<div class="r"><span>Jeudi 3/12 · 19:30 · N° 0152 · Amina</span><span class="tag">Annulée par le client</span></div>'
++'<div class="r"><span>Jeudi 3/12 · 20:15 · N° 0153 · Louis</span><span class="tag wa">À payer au comptoir</span></div></div>'
++'<div class="card"><div class="t">Historique de la commande N° 0152</div>'
++'<div class="ev"><span>17:40</span><span>Commande envoyée et payée, 18,00 €</span></div>'
++'<div class="ev"><span>17:52</span><span>Annulée par le client avant le lancement</span></div>'
++'<div class="ev"><span>17:52</span><span>Remboursement automatique de 18,00 € demandé</span></div></div>';
+} else {
+h='<div class="card"><div class="t">Le client demande à annuler</div>';
+if(st==0){
+h+='<div class="nt wa">N° 0152 · Amina · retrait aujourd\'hui 19:30. Elle demande à annuler à 19:05. <b style="font-weight:500">Le ticket est déjà sorti en cuisine</b> (lancée à 18:50) et la commande est payée en ligne : 18,00 €.</div>'
++'<div class="s">Elle a écrit : « Je suis bloquée au travail, désolée. »</div>'
++'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="pri" onclick="act(1)">Accepter et rembourser</button><button onclick="act(2)">Refuser</button><button>Appeler Amina</button></div>';
+} else if(st==1){
+h+='<div class="nt ok">Tu as accepté. Remboursement de 18,00 € demandé. Un ticket d\'annulation est parti en cuisine : « NE PAS PRÉPARER ».</div><div class="s">Amina est prévenue sur sa page de suivi.</div>';
+} else {
+h+='<div class="nt">Tu as refusé. Amina est prévenue : sa commande reste à retirer jusqu\'à 19:30, sans remboursement.</div>'
++'<div style="margin-top:8px"><label class="s">Motif (obligatoire)</label><br><select id="mo" style="width:100%" onchange="mm()"><option value="">Choisir un motif</option><option>Déjà préparée</option><option>Délai d\'annulation dépassé</option><option>Autre</option></select></div><div id="er" style="font-size:12px;color:var(--text-danger);margin-top:6px"></div><div id="ok" class="s" style="margin-top:6px"></div><button style="margin-top:8px" onclick="cf()">Confirmer le refus</button>';
+}
+h+='</div><div class="card"><div class="t">Historique de la commande N° 0152</div><div class="ev"><span>17:40</span><span>Commande envoyée et payée, 18,00 €</span></div><div class="ev"><span>18:50</span><span>Lancée, ticket sorti</span></div><div class="ev"><span>19:05</span><span>Demande d\'annulation du client</span></div>'+(st==1?'<div class="ev"><span>19:07</span><span>Acceptée par le gérant, remboursement de 18,00 € demandé</span></div>':'')+(st==2&&motif?'<div class="ev"><span>19:07</span><span>Refusée par le gérant : '+motif+'</span></div>':'')+'</div>';
+}
+e('sc').innerHTML=h;
+}
+function mm(){e('er').textContent=''}
+function cf(){var m=e('mo').value;if(!m){e('er').textContent='Choisis un motif.';return}motif=m;draw(1)}
+draw(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>

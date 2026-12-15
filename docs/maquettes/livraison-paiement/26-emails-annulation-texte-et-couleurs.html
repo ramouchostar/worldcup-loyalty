@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-mails d'annulation : texte et couleurs de l'établissement</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette des e-mails d'annulation acceptée ou refusée, en version texte brut et en version HTML aux couleurs de l'établissement, avec trois exemples de charte et le contraste calculé.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.wrap{background:var(--bg-neutral);border-radius:12px;padding:16px 10px}
+.hdr{max-width:560px;margin:0 auto 8px;font-size:12px;color:var(--text-secondary);line-height:1.6}
+.tx{max-width:560px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:16px 18px;font-family:var(--font-mono);font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-x:auto}
+.em{max-width:560px;margin:0 auto;background:#fff;color:#1b1f14;font-family:var(--font-sans);border:0.5px solid var(--border-strong)}
+.eb{padding:18px 22px;font-size:14px;line-height:1.6}
+.eb h2{font-size:18px;font-weight:500;margin:0 0 6px;color:#1b1f14}
+.gr{border-left:3px solid #3B6D11;background:#EAF3DE;color:#173404;padding:9px 11px;margin:10px 0;font-size:13px}
+.ef{padding:12px 22px;font-size:11.5px;color:#5a604a;background:#f6f7ef;line-height:1.6}
+.btn{display:inline-block;border-radius:6px;padding:10px 18px;font-weight:500;margin-top:8px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:0.5px solid var(--border-strong)}
+</style>
+<div class="tb" id="a"><span class="s">Décision :</span><button class="on" onclick="s('a',0)">Acceptée</button><button onclick="s('a',1)">Refusée</button></div>
+<div class="tb" id="f"><span class="s">Format :</span><button class="on" onclick="s('f',0)">Texte brut</button><button onclick="s('f',1)">HTML aux couleurs du restaurant</button></div>
+<div class="tb" id="c" style="display:none"><span class="s">Charte de l'établissement (exemples) :</span><button class="on" onclick="s('c',0)"><span class="sw" style="background:#B3261E"></span>Rouge</button><button onclick="s('c',1)"><span class="sw" style="background:#F2B705"></span>Jaune</button><button onclick="s('c',2)"><span class="sw" style="background:#6B7C3F"></span>Olive</button></div>
+<div class="wrap"><div class="hdr" id="hd"></div><div id="bd"></div></div>
+<div class="s" id="ct" style="margin-top:8px"></div>
+<div class="s" style="margin-top:4px">Exemple de maquette : valeurs fictives. Les couleurs réelles viennent de la charte de chaque établissement. La bonne nouvelle reste en vert fixe, jamais la couleur d'accent de l'établissement (ADR 0063).</div>
+<script>
+var A=0,F=0,C=0;
+var COL=[['#B3261E','Rouge'],['#F2B705','Jaune'],['#6B7C3F','Olive']];
+function e(i){return document.getElementById(i)}
+function s(k,n){if(k=='a')A=n;if(k=='f')F=n;if(k=='c')C=n;var b=e(k).querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+function lum(h){var r=parseInt(h.substr(1,2),16)/255,g=parseInt(h.substr(3,2),16)/255,b=parseInt(h.substr(5,2),16)/255;[r,g,b]=[r,g,b].map(function(v){return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*r+0.7152*g+0.0722*b}
+function ratio(a,b){var x=lum(a),y=lum(b);var hi=Math.max(x,y),lo=Math.min(x,y);return (hi+0.05)/(lo+0.05)}
+var T=[
+["Ta commande est annulée","Belchicken Kraainem a accepté ton annulation.\nTa commande N° 0152 ne sera pas préparée.","Remboursement de 18,00 € demandé sur ton moyen de paiement.\nLe délai dépend de ta banque.","Si tu ne vois rien d'ici quelques jours, appelle le restaurant\navec ce numéro de commande.","Commander à nouveau :","Ta commande N° 0152 est annulée et remboursée"],
+["Ta commande reste à retirer","Belchicken Kraainem n'a pas pu accepter ton annulation : ta\ncommande N° 0152 est déjà préparée. Elle t'attend au comptoir\naujourd'hui à 19:30. Elle ne sera pas remboursée.","","Si tu ne peux pas passer ou si c'est un problème, appelle le\nrestaurant.","Voir ma commande :","Ta commande N° 0152 reste à retirer aujourd'hui"]
+];
+function draw(){
+e('c').style.display=F?'flex':'none';
+var t=T[A];
+e('hd').innerHTML='<b style="font-weight:500">De :</b> Belchicken Kraainem<br><b style="font-weight:500">Objet :</b> '+t[5]+'<br><b style="font-weight:500">Répondre à :</b> l\'équipe Boosteats'+(F?'':'<br><b style="font-weight:500">Format :</b> texte brut');
+if(!F){
+var L=["Belchicken Kraainem","",t[0],""].concat(t[1].split('\n'),[""]);
+if(t[2])L=L.concat(t[2].split('\n'),[""]);
+L=L.concat(t[3].split('\n'),["",t[4],"https://www.boosteats.be/commander/kraainem","","-- ","Tu reçois ce message parce que tu as passé une commande chez","Belchicken Kraainem avec ton compte Boosteats. Les réponses vont","à l'équipe Boosteats, pas au restaurant."]);
+e('bd').innerHTML='<div class="tx" id="tx"></div>';e('tx').textContent=L.join('\n');
+var mx=0;L.forEach(function(l){if(l.length>mx)mx=l.length});
+e('ct').textContent='Ligne la plus longue : '+mx+' caractères'+(mx>72?' (le lien, qui ne se coupe pas)':'')+'.';
+} else {
+var bg=COL[C][0];var fg=ratio(bg,'#ffffff')>=ratio(bg,'#1b1f14')?'#ffffff':'#1b1f14';var r=ratio(bg,fg);
+var body=t[1].replace(/\n/g,' ');
+e('bd').innerHTML='<div class="em"><div style="background:'+bg+';color:'+fg+';padding:14px 22px;font-weight:500;font-size:15px">Belchicken Kraainem</div><div class="eb"><h2>'+t[0]+'</h2><div>'+body+'</div>'+(t[2]?'<div class="gr">'+t[2].replace(/\n/g,' ')+'</div>':'')+'<div style="margin-top:8px">'+t[3].replace(/\n/g,' ')+'</div><span class="btn" style="background:'+bg+';color:'+fg+'">'+(A?'Voir ma commande':'Commander à nouveau')+'</span></div><div class="ef">Tu reçois ce message parce que tu as passé une commande chez Belchicken Kraainem avec ton compte Boosteats. Les réponses vont à l\'équipe Boosteats, pas au restaurant.</div></div>';
+e('ct').innerHTML='Contraste du texte sur la couleur de l\'en-tête et du bouton : '+r.toFixed(1).replace('.',',')+':1 '+(r>=4.5?'(lisible, au moins 4,5:1)':'(trop faible : le texte passe en noir ou blanc automatiquement)')+'. Texte choisi : '+(fg=='#ffffff'?'blanc':'noir')+'.';
+}
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>

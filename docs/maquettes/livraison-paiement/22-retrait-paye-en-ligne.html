@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrait payé en ligne</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette du retrait payé en ligne : récapitulatif et paiement, suivi avec code de retrait, remise au comptoir côté restaurateur, et cas où le paiement en ligne est coupé.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:0 0 10px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.ph{width:320px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:24px;padding:16px;font-size:14px}
+.cs{max-width:520px;margin:0 auto;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;font-size:14px}
+.r{display:flex;justify-content:space-between;padding:3px 0}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin:8px 0;background:var(--bg-neutral)}
+.nt.ok{background:var(--bg-success);color:var(--text-success)}
+.nt.wa{background:var(--bg-warning);color:var(--text-warning)}
+.pm{display:flex;gap:8px;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:9px 11px;margin:6px 0;width:100%;text-align:left;font-size:14px;background:transparent}
+.pm.on{border:1.5px solid #6B7C3F;background:var(--surface-1)}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:11px;font-weight:500;font-size:15px;margin-top:8px}
+.sec{width:100%;margin-top:8px;font-size:14px;padding:9px}
+.code{font-size:34px;font-weight:500;letter-spacing:6px;text-align:center;padding:10px 0;border:1.5px dashed #6B7C3F;border-radius:var(--radius);margin:10px 0}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary)}
+</style>
+<div class="tb" id="tb"><button class="on" onclick="v(0)">Paiement</button><button onclick="v(1)">Suivi et code</button><button onclick="v(2)">Remise au comptoir</button><button onclick="v(3)">Paiement coupé</button></div>
+<div style="background:var(--bg-neutral);border-radius:12px;padding:20px 12px"><div id="sc"></div></div>
+<div class="s" style="text-align:center;margin-top:8px">Exemple de maquette : valeurs fictives, aucun vrai paiement. Le code de retrait est une proposition.</div>
+<script>
+var okc=false;
+function e(i){return document.getElementById(i)}
+function v(n){var b=e('tb').children;for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw(n)}
+function draw(n){
+var h='';
+if(n==0){
+h='<div class="ph"><div class="s">Belchicken Kraainem · retrait vers 19 h 15</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Paiement</div>'
++'<div class="r"><span>1 × Menu burger, 2 × Frites moyennes</span><span>18,00 €</span></div>'
++'<div class="r" style="font-weight:500;font-size:16px"><span>Total à payer</span><span>18,00 €</span></div>'
++'<div class="nt">Tu paies maintenant et tu viens chercher ta commande au comptoir. Tu n\'auras rien à régler sur place.</div>'
++'<div class="s">Moyens de paiement acceptés : Bancontact, cartes.</div>'
++'<button class="pm on"><span>Bancontact</span></button><button class="pm"><span>Carte bancaire</span></button>'
++'<button class="cta">Commander avec obligation de paiement</button></div>';
+} else if(n==1){
+h='<div class="ph"><div class="s">Belchicken Kraainem · N° 0147</div><div style="font-size:18px;font-weight:500;margin:2px 0 2px">Ta commande est prête</div><div class="s">Payée par Bancontact · 18,00 €</div>'
++'<div class="nt ok">Elle t\'attend au comptoir. Tu n\'as rien à payer.</div>'
++'<div class="s" style="text-align:center">Donne ce code au comptoir</div><div class="code">4 7 2 1</div>'
++'<div class="s" style="text-align:center">Prénom : Amina · N° 0147</div>'
++'<button class="sec">Appeler le restaurant</button><div class="s" style="text-align:center;margin-top:6px">Reçu de paiement envoyé par e-mail.</div></div>';
+} else if(n==2){
+h='<div class="cs"><div class="s">Commandes du site · Belchicken Kraainem</div><div style="font-size:18px;font-weight:500;margin:2px 0 8px">Remettre une commande</div>'
++'<div class="r"><span>N° 0147 · Amina</span><span class="tag">Prête</span></div>'
++'<div class="r"><span>Retrait vers 19 h 15</span><span>18,00 €</span></div>'
++'<div class="nt ok">Payée en ligne. Ne rien encaisser.</div>'
++'<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><label class="s">Code du client</label><input id="cd" style="width:110px" maxlength="4" placeholder="4 chiffres" oninput="e(\'er\').textContent=\'\'"><button onclick="rem()">Remettre</button></div>'
++'<div id="er" style="font-size:12px;color:var(--text-danger);margin-top:6px"></div><div id="ok" class="s" style="margin-top:6px"></div>'
++'<div class="s" style="margin-top:8px">Pas de code sous la main ? Vérifie le prénom et le numéro, puis remets : l\'oubli est noté dans l\'historique.</div></div>';
+} else {
+h='<div class="ph"><div class="s">Belchicken Kraainem · retrait vers 19 h 15</div><div style="font-size:18px;font-weight:500;margin:2px 0 6px">Paiement</div><div class="r" style="font-weight:500"><span>Total</span><span>18,00 €</span></div>'
++'<div class="nt wa">Le paiement en ligne n\'est pas disponible pour le moment. Tu peux payer au comptoir.</div>'
++'<button class="pm"><span style="text-decoration:line-through;color:var(--text-muted)">Payer maintenant en ligne</span></button><button class="pm on"><span>Payer au comptoir<br><span class="s">Sur place, en retirant</span></span></button>'
++'<button class="cta">Envoyer ma commande</button></div>';
+}
+e('sc').innerHTML=h;
+}
+function rem(){var c=e('cd').value;if(!/^\d{4}$/.test(c)){e('er').textContent='Entre le code à 4 chiffres du client.';return}
+if(c!=='4721'){e('er').textContent='Ce code ne correspond pas à cette commande. Vérifie le prénom et le numéro.';e('ok').textContent='';return}
+e('er').textContent='';e('ok').textContent='Commande N° 0147 remise à 19:14. Merci.'}
+draw(0);
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>
