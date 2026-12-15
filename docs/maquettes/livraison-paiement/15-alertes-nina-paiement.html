@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>maquette_alertes_nina_paiement</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la section « À régler d'abord » de la console avec six alertes de Nina liées au paiement, un bouton J'ai vu, et un bouton pour simuler l'aggravation ou une liste vide.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sim{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.sim button{padding:6px 11px;font-size:13px}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem}
+.al{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:0.5px solid var(--border)}
+.al:first-child{border-top:0}
+.ic{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.ic.bad{background:var(--bg-danger);color:var(--text-danger)}
+.ic.wa{background:var(--bg-warning);color:var(--text-warning)}
+.bd{flex:1;min-width:0}
+.bd b{font-weight:500;font-size:14px;display:block}
+.bd p{font-size:13px;color:var(--text-secondary);margin:2px 0 8px;line-height:1.5}
+.ac{display:flex;gap:6px;flex-wrap:wrap}
+.ac button{padding:5px 11px;font-size:13px}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.em{padding:20px 0;text-align:center;font-size:14px;color:var(--text-secondary)}
+.tag{font-size:11px;padding:2px 8px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary)}
+</style>
+<div class="sim"><span class="s">Simuler :</span><button onclick="aggr()">Aggraver une alerte</button><button onclick="showAll()">Tout réafficher</button><button onclick="empty()">Liste vide</button></div>
+
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+<div style="width:36px;height:36px;border-radius:50%;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:14px">N</div>
+<div><div style="font-size:18px;font-weight:500">À régler d'abord</div><div class="s">Nina · Commandes du site · Belchicken Kraainem</div></div></div>
+
+<div class="card" id="ls"></div>
+<div class="s" style="margin-top:8px">Exemple de maquette : valeurs fictives. « J'ai vu » est un confort de l'appareil ; l'alerte revient si elle s'aggrave. Liste vide = rien à dire.</div>
+
+<script>
+var A=[
+{id:'ko',lv:'bad',ic:'ti-credit-card-off',t:'Paiements refusés à répétition',p:'3 paiements refusés en 12 heures (dernier à 18:21). Le moyen de paiement ou le compte a peut-être un problème.',b:['Voir les commandes','Ouvrir les paiements'],sig:3},
+{id:'ac',lv:'bad',ic:'ti-plug-off',t:'Ton compte de paiement demande une vérification',p:'Le prestataire a suspendu les versements. Les paiements en ligne sont coupés tant que ce n\'est pas réglé : tes clients paient à la porte ou au comptoir.',b:['Ouvrir les paiements'],sig:1},
+{id:'rf',lv:'bad',ic:'ti-arrow-back-up',t:'Remboursement refusé',p:'Le remboursement de 5,00 € de la commande N° 0147 n\'est pas passé. Réessaie, ou rends l\'argent autrement et note-le.',b:['Ouvrir la fiche 0147'],sig:1},
+{id:'lt',lv:'wa',ic:'ti-gavel',t:'Une carte est contestée',p:'La commande N° 0139 (23,00 €) fait l\'objet d\'une contestation du client auprès de sa banque. Réponds avant le 9/12.',b:['Ouvrir la fiche 0139'],sig:1},
+{id:'pr',lv:'wa',ic:'ti-clock',t:'Commande payée jamais retirée',p:'La commande N° 0148 est prête depuis 2 h 10 et le client a déjà payé en ligne. Appelle-le, ou décide de la rembourser.',b:['Ouvrir la fiche 0148'],sig:2},
+{id:'en',lv:'wa',ic:'ti-cash',t:'Encaissement à la porte non confirmé',p:'La livraison N° 0149 est remise depuis 3 h, mais personne n\'a noté l\'encaissement de 19,50 €.',b:['Ouvrir la fiche 0149'],sig:1}
+];
+var seen={},sig={};
+A.forEach(function(a){sig[a.id]=a.sig});
+var show=A.map(function(a){return a.id});
+function e(i){return document.getElementById(i)}
+function vu(id){seen[id]=sig[id];draw()}
+function aggr(){var id='ko';sig[id]++;if(seen[id]!==undefined)delete seen[id];draw()}
+function showAll(){seen={};show=A.map(function(a){return a.id});draw()}
+function empty(){show=[];draw()}
+function draw(){
+var l=A.filter(function(a){return show.indexOf(a.id)>=0&&seen[a.id]!==sig[a.id]});
+if(!l.length){e('ls').innerHTML='<div class="em">Rien à régler pour l\'instant.</div>';return}
+e('ls').innerHTML=l.map(function(a){return '<div class="al"><div class="ic '+a.lv+'"><i class="ti '+a.ic+'" aria-hidden="true"></i></div><div class="bd"><b>'+a.t+(a.id=='ko'&&sig.ko>3?' <span class="tag">s\'aggrave : '+sig.ko+'</span>':'')+'</b><p>'+a.p.replace('3 paiements',sig.ko+' paiements')+'</p><div class="ac">'+a.b.map(function(x,i){return '<button class="'+(i==0?'pri':'')+'">'+x+'</button>'}).join('')+'<button onclick="vu(\''+a.id+'\')">J\'ai vu</button></div></div></div>'}).join('');
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
