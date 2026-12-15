@@ -33,7 +33,7 @@ export function ArticlesSlot({ restaurantId }: { restaurantId: string; menu: Pub
     <section className="px-4 pt-5" aria-labelledby="nos-articles">
       <h2 id="nos-articles" className="text-[17px] font-semibold text-ink">Nos articles</h2>
       <PostRowLink restaurantId={restaurantId} post={latest} />
-      <Link href={`/commander/${restaurantId}/articles`} className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-boost-olive-dark underline hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+      <Link href={`/commander/${restaurantId}/articles`} className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-[color:var(--co-accent-text,#4F5C2D)] underline hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
         Tous les articles
       </Link>
     </section>
