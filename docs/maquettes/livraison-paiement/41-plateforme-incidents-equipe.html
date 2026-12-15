@@ -1,0 +1,65 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Plateforme : incidents vus par l'équipe Boosteats</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette de la page plateforme où l'équipe Boosteats voit les incidents ouverts de tous les restaurants, appelle le gérant, note le résultat de l'appel, et consulte l'historique.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 14px}
+.sum div{background:var(--bg-neutral);border-radius:var(--radius);padding:10px 12px}
+.sum b{display:block;font-size:20px;font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:6px}
+.t{font-size:15px;font-weight:500}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.tag.ok{background:var(--bg-success);color:var(--text-success)}
+.tag.bad{background:var(--bg-danger);color:var(--text-danger)}
+.tag.wa{background:var(--bg-warning);color:var(--text-warning)}
+.st{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0;font-size:12px}
+.st span{padding:3px 9px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary)}
+.st span.d{background:var(--text-primary);color:var(--surface-2)}
+.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.box{border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:10px 12px;margin-top:8px;background:var(--surface-1)}
+.lg{font-size:13px;line-height:1.7;margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;min-width:520px}
+th{font-weight:500;text-align:left;color:var(--text-secondary);font-size:12px;padding:6px;border-bottom:0.5px solid var(--border-strong)}
+td{padding:8px 6px;border-bottom:0.5px solid var(--border)}
+.er{font-size:12px;color:var(--text-danger);margin-top:6px}
+</style>
+<div class="s">Plateforme · Réseau · Incidents</div>
+<div style="font-size:20px;font-weight:500">Incidents des restaurants</div>
+<div class="s">Établissements réels seulement. L'équipe appelle le gérant, elle ne touche à aucun paiement.</div>
+<div class="sum" id="sm"></div>
+<div id="op"></div>
+<div class="card" style="overflow-x:auto"><div class="t" style="margin-bottom:6px">Historique, 30 derniers jours</div>
+<table><colgroup><col style="width:12%"><col style="width:22%"><col style="width:26%"><col style="width:14%"><col style="width:26%"></colgroup><thead><tr><th>Date</th><th>Restaurant</th><th>Incident</th><th>Durée</th><th>Réglé par</th></tr></thead><tbody>
+<tr><td>2 déc.</td><td>Kraainem</td><td>Compte suspendu</td><td>49 min</td><td>Gérant</td></tr>
+<tr><td>29 nov.</td><td>Houba</td><td>Paiements refusés</td><td>1 h 40</td><td>Manager</td></tr>
+<tr><td>24 nov.</td><td>Kraainem</td><td>Paiements refusés</td><td>2 h 10</td><td>Manager</td></tr>
+<tr><td>19 nov.</td><td>De Bue</td><td>Remboursement refusé</td><td>35 min</td><td>Gérant</td></tr></tbody></table></div>
+<div class="s">Exemple de maquette : valeurs fictives, aucun appel n'est passé et aucun message n'est envoyé. Page réservée aux super-admins.</div>
+<script>
+var X=[
+{r:'Houba',t:'Compte de paiement suspendu',since:'depuis 1 h 02',stage:3,note:'',res:''},
+{r:'De Bue',t:'Remboursement refusé',since:'depuis 38 min',stage:1,note:'',res:''}
+];
+var ST=['Gérant','Manager','Contact de secours','Équipe Boosteats'];
+function e(i){return document.getElementById(i)}
+function openF(i){X[i].f=1;draw()}
+function save(i){var r=e('rs'+i).value;if(!r){e('er'+i).textContent='Choisis le résultat de l\'appel.';return}X[i].res=r;X[i].note=e('nt'+i).value.trim();X[i].f=0;draw()}
+function draw(){
+var op=X.filter(function(x){return x.res!='Joint, il règle'});
+e('sm').innerHTML='<div><span class="s">Incidents ouverts</span><b>'+op.length+'</b></div><div><span class="s">À appeler par l\'équipe</span><b>'+op.filter(function(x){return x.stage==3&&!x.res}).length+'</b></div><div><span class="s">Durée moyenne, 30 jours</span><b>1 h 06</b></div><div><span class="s">Réglés par le gérant seul</span><b>25 %</b></div>';
+e('op').innerHTML=X.map(function(x,i){
+var done=x.res=='Joint, il règle';
+var h='<div class="card"><div class="hd"><div><div class="t">'+x.r+' · '+x.t+'</div><div class="s">'+x.since+'</div></div><span class="tag '+(done?'ok':(x.stage==3?'bad':'wa'))+'">'+(done?'Gérant prévenu':(x.stage==3?'À appeler':'Escaladé : '+ST[x.stage]))+'</span></div>';
+h+='<div class="st">'+ST.map(function(s,k){return '<span class="'+(k<=x.stage?'d':'')+'">'+s+'</span>'}).join('')+'</div>';
+h+='<div class="lg">'+(x.stage>=1?'Manager prévenu, a ouvert l\'alerte. ':'')+(x.stage>=2?'Contact de secours prévenu, a ouvert l\'alerte. ':'')+'Gérant : notification et e-mail envoyés, pas ouverts.</div>';
+if(x.res)h+='<div class="box"><b style="font-weight:500">Appel noté :</b> '+x.res+(x.note?' · '+x.note:'')+'</div>';
+if(!done&&!x.f&&x.stage==3&&!x.res)h+='<div class="ac"><button class="pri" onclick="openF('+i+')">J\'ai appelé le gérant</button><button>Voir le résumé de l\'incident</button></div>';
+if(!done&&!x.f&&x.res)h+='<div class="ac"><button onclick="openF('+i+')">Noter un autre appel</button></div>';
+if(x.f)h+='<div class="box"><label class="s">Résultat de l\'appel</label><br><select id="rs'+i+'" onchange="e(\'er'+i+'\').textContent=\'\'" style="width:100%"><option value="">Choisir</option><option>Joint, il règle</option><option>Message laissé</option><option>Pas de réponse</option></select><label class="s" style="margin-top:8px;display:block">Note (facultative, sans donnée de client)</label><input id="nt'+i+'" style="width:100%"><div class="er" id="er'+i+'"></div><div class="ac"><button class="pri" onclick="save('+i+')">Enregistrer</button><button onclick="X['+i+'].f=0;draw()">Annuler</button></div></div>';
+if(x.stage<3&&!x.res)h+='<div class="s" style="margin-top:8px">Pas d\'action pour l\'équipe tant que la chaîne n\'est pas arrivée jusqu\'à elle.</div>';
+return h+'</div>'}).join('');
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
