@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notifications poussées côté restaurateur</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette des notifications poussées reçues par le restaurateur, avec un écran de réglage par catégorie et le rendu sur un écran verrouillé.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;align-items:start}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem}
+.t{font-size:15px;font-weight:500;margin-bottom:2px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:0.5px solid var(--border);font-size:14px}
+.f:first-of-type{border-top:0}
+.f small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.4}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--border-stronger);position:relative;border:0;padding:0;flex:none}
+.sw.on{background:var(--text-primary)}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface-2)}
+.sw.on i{left:21px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.lock{width:290px;margin:0 auto;background:#1d2118;border-radius:28px;padding:30px 14px 22px;color:#f1f2ea;min-height:420px}
+.clk{text-align:center;font-size:46px;font-weight:500;line-height:1}
+.dt{text-align:center;font-size:13px;opacity:.8;margin:4px 0 18px}
+.nf{background:rgba(255,255,255,.14);border-radius:14px;padding:9px 12px;margin-bottom:7px}
+.nf .tp{display:flex;align-items:center;gap:7px;font-size:11px;opacity:.85;margin-bottom:3px}
+.ic{width:16px;height:16px;border-radius:4px;background:#6B7C3F;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#fff}
+.ic.r{background:#A32D2D}
+.nf .ti{font-size:13.5px;font-weight:500}
+.nf .bo{font-size:12.5px;line-height:1.4;opacity:.95}
+.em{text-align:center;font-size:13px;opacity:.8;margin-top:60px}
+</style>
+<div class="cols">
+<div class="card">
+<div class="t">Notifications sur ce téléphone</div>
+<div class="s" style="margin-bottom:6px">Elles arrivent même quand la console est fermée. Aucune ne contient le nom, l'adresse ou le montant d'un client.</div>
+<div class="f"><span>Recevoir les notifications<small>Réglage de cet appareil</small></span><button id="g" class="sw on" onclick="tg('g')" aria-label="Recevoir les notifications"><i></i></button></div>
+<div class="f"><span>Nouvelle commande<small>Le son de la console reste le même</small></span><button id="n1" class="sw on" onclick="tg('n1')" aria-label="Nouvelle commande"><i></i></button></div>
+<div class="f"><span>Planifiée à lancer<small>Quand il est temps de préparer</small></span><button id="n2" class="sw on" onclick="tg('n2')" aria-label="Planifiée à lancer"><i></i></button></div>
+<div class="f"><span>Demande d'annulation d'un client<small>À traiter avant le retrait</small></span><button id="n3" class="sw on" onclick="tg('n3')" aria-label="Demande d'annulation"><i></i></button></div>
+<div class="f"><span>Alertes rouges de Nina<small>Paiement coupé, remboursement refusé</small></span><span class="tag">Toujours actives</span></div>
+<div class="f"><span>Alertes orange de Nina<small>Retrait oublié, encaissement non confirmé</small></span><button id="n5" class="sw" onclick="tg('n5')" aria-label="Alertes orange"><i></i></button></div>
+</div>
+<div><div class="lock"><div class="clk">18:50</div><div class="dt">mercredi 2 décembre</div><div id="lk"></div></div></div>
+</div>
+<div class="s" style="text-align:center;margin-top:10px">Exemple de maquette : valeurs fictives, aucune notification n'est envoyée. Aujourd'hui aucun gérant n'a activé les notifications : la console doit d'abord les proposer.</div>
+<script>
+var S={g:1,n1:1,n2:1,n3:1,n5:0};
+function e(i){return document.getElementById(i)}
+function tg(k){S[k]=S[k]?0:1;e(k).className='sw'+(S[k]?' on':'');draw()}
+var L=[
+['n1','Nouvelle commande N° 0153','Livraison · 4 articles. À préparer maintenant.',0],
+['n2','À lancer : N° 0152','Retrait à 19:30. Lance la préparation vers 18:50.',0],
+['n3','Demande d\'annulation N° 0152','Le client demande à annuler. Réponds avant 19:30.',0],
+['red','Ton compte de paiement est suspendu','Les paiements en ligne sont coupés. Ouvre les paiements.',1],
+['n5','Commande payée jamais retirée','N° 0148 est prête depuis 2 h 10. Ouvre la fiche.',0]
+];
+function draw(){
+if(!S.g){e('lk').innerHTML='<div class="em">Aucune notification.<br>Tu vois tout dans la console.</div>';return}
+var h=L.filter(function(x){return x[0]=='red'||S[x[0]]}).map(function(x){return '<div class="nf"><div class="tp"><span class="ic'+(x[3]?' r':'')+'">B</span><span>BOOSTEATS · '+(x[3]?'Nina · ':'')+'maintenant</span></div><div class="ti">'+x[1]+'</div><div class="bo">'+x[2]+'</div></div>'}).join('');
+e('lk').innerHTML=h||'<div class="em">Aucune notification.</div>';
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>
