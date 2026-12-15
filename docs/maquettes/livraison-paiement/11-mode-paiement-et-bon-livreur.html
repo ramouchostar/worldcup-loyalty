@@ -1,0 +1,80 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Maquette mode de paiement et bon du livreur</title><link rel="stylesheet" href="_base.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css"></head><body>
+<h2 class="sr-only">Maquette du réglage par le restaurateur du mode de paiement selon le service (retrait, livraison, planifiée), de ce que voit le client, et du bon du livreur selon que la commande est payée en ligne ou à la porte.</h2>
+<style>
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px}
+.hd{font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.mx{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr);gap:6px 10px;align-items:center;font-size:14px}
+.mx select{width:100%}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.ph{background:var(--surface-2);border:0.5px solid var(--border-strong);border-radius:20px;padding:14px;font-size:14px}
+.pm{display:flex;gap:8px;align-items:flex-start;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:9px 11px;margin:6px 0;width:100%;text-align:left;font-size:14px;background:transparent}
+.pm.on{border:1.5px solid #6B7C3F;background:var(--surface-1)}
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.cta{width:100%;background:#6B7C3F;color:#fff;border:0;border-radius:var(--radius);padding:10px;font-weight:500;font-size:14px;margin-top:8px}
+.paper{background:#fff;color:#111;font-family:var(--font-mono);font-size:12px;line-height:1.45;padding:12px;border:0.5px solid var(--border-strong)}
+.inv{background:#111;color:#fff;text-align:center;padding:3px 0;font-size:13px;font-weight:500;margin:2px 0}
+.sep{border-top:1px dashed #111;margin:6px 0}
+.big{font-size:20px;font-weight:500}
+</style>
+
+<div class="card">
+<div style="font-size:16px;font-weight:500;margin-bottom:2px">Comment tes clients paient</div>
+<div class="s" style="margin-bottom:10px">Réglage du restaurateur, par type de service. Gérant et manager.</div>
+<div class="mx">
+<span>Retrait au comptoir</span><select id="r0" onchange="draw()"><option value="c">Au comptoir seulement</option><option value="o">En ligne seulement</option><option value="x">Au choix du client</option></select>
+<span>Livraison</span><select id="r1" onchange="draw()"><option value="c">À la porte seulement</option><option value="o">En ligne seulement</option><option value="x" selected>Au choix du client</option></select>
+<span>Commande planifiée</span><select id="r2" onchange="draw()"><option value="c">Sur place ou à la porte</option><option value="o" selected>En ligne seulement</option><option value="x">Au choix du client</option></select>
+</div>
+<div id="warn" class="s" style="margin-top:10px"></div>
+</div>
+
+<div class="hd">Simuler une commande</div>
+<div class="tb" id="svc"><button onclick="sv(0)">Retrait</button><button class="on" onclick="sv(1)">Livraison</button><button onclick="sv(2)">Livraison planifiée</button></div>
+<div class="tb" id="chx" style="display:none"><span class="s" style="align-self:center">Le client choisit :</span><button class="on" onclick="ch(0)">Payer en ligne</button><button onclick="ch(1)">Payer à la porte</button></div>
+
+<div class="cols">
+<div><div class="hd">Ce que voit le client</div><div class="ph" id="cl"></div></div>
+<div><div class="hd" id="bh">Bon du livreur</div><div class="paper" id="bn"></div></div>
+</div>
+<div style="font-size:12px;color:var(--text-secondary);text-align:center;margin-top:10px">Exemple de maquette : valeurs fictives, aucun prestataire de paiement choisi. Le mode « en ligne » exige un compte de paiement du restaurant.</div>
+
+<script>
+var S=1,C=0;
+function e(i){return document.getElementById(i)}
+function sv(n){S=n;mk('svc',n);draw()}
+function ch(n){C=n;mk('chx',n+0,1);draw()}
+function mk(id,n,off){var b=e(id).children,k=0;for(var i=0;i<b.length;i++){if(b[i].tagName!='BUTTON')continue;b[i].className=k==n?'on':'';k++}}
+function rule(){var k=S==0?'r0':'r1';var r=e(k).value;if(S==2&&e('r2').value!='x'){return e('r2').value=='c'?'c':'o'}
+if(S==2){return 'x'}return r}
+function eff(){var r=rule();return r=='x'?(C==0?'o':'c'):r}
+function draw(){
+var r=rule(),p=eff(),live=S>0;
+e('chx').style.display=r=='x'?'flex':'none';
+var online=(r=='o')||(r=='x'&&C==0);
+var w='';
+var any=['r0','r1','r2'].some(function(k){return e(k).value!='c'});
+w=any?'Pour accepter un paiement en ligne, il faut un compte de paiement à ton nom (ouverture chez un prestataire). Remboursement par toi, depuis la console.':'Aucun paiement en ligne : rien à ouvrir chez un prestataire. Tu encaisses toi-même.';
+e('warn').textContent=w;
+var h='<div class="s">Belchicken Kraainem'+(S==2?' · livraison demain 19:30':S==1?' · livraison vers 19 h 20':' · retrait vers 19 h 15')+'</div><div style="font-size:16px;font-weight:500;margin:2px 0 6px">Paiement</div>';
+var tot=live?'20,50 €':'18,00 €';
+h+='<div style="display:flex;justify-content:space-between;font-weight:500"><span>Total</span><span>'+tot+'</span></div>';
+var where=live?'à la porte':'au comptoir';
+if(r=='c'){h+='<div class="s" style="margin:8px 0">Tu règles '+where+'. Pas de paiement en ligne.</div><button class="cta">Envoyer ma commande</button>'}
+else if(r=='o'){h+='<div class="s" style="margin:8px 0">Moyens acceptés : Bancontact, cartes.</div><button class="cta">Commander avec obligation de paiement</button>'}
+else{h+='<button class="pm'+(C==0?' on':'')+'" onclick="ch(0)"><span>Payer maintenant en ligne<br><span class="s">Bancontact, cartes</span></span></button><button class="pm'+(C==1?' on':'')+'" onclick="ch(1)"><span>Payer '+where+'<br><span class="s">'+(live?'Espèces ou terminal du livreur':'Sur place')+'</span></span></button><button class="cta">'+(C==0?'Commander avec obligation de paiement':'Envoyer ma commande')+'</button>'}
+e('cl').innerHTML=h;
+e('bh').textContent=live?'Bon du livreur':'Pas de bon du livreur (retrait)';
+if(!live){e('bn').innerHTML='<div class="inv">RETRAIT · '+(online?'DEJA PAYE':'A PAYER AU COMPTOIR')+'</div><div style="text-align:center">'+(online?'Ne rien encaisser.':'A encaisser : 18,00 EUR')+'</div>';return}
+var d=S==2?'<div style="text-align:center;margin-top:4px">A LIVRER POUR</div><div class="big" style="text-align:center">DEMAIN 19:30</div><div style="text-align:center">Départ : 19:15</div>':'<div style="text-align:center">N° 0147 · à partir de 19:15</div>';
+var b='<div class="inv">LIVRAISON'+(S==2?' PLANIFIÉE':'')+' · BON DU LIVREUR</div>'+d+'<div class="sep"></div><div class="big">AMINA</div><div>Tél. 0470 12 34 56</div><div class="sep"></div><div>Rue de l\'Exemple 12</div><div>1950 Kraainem</div><div>2e étage, sonnette Dupont</div><div class="sep"></div>';
+if(online){b+='<div class="inv">DEJA PAYE EN LIGNE</div><div style="text-align:center" class="big">NE RIEN ENCAISSER</div><div style="text-align:center">20,50 EUR · Bancontact</div><div style="text-align:center">Remise en main propre. Vérifier le prénom.</div>'}
+else{b+='<div class="inv">A ENCAISSER A LA PORTE</div><div class="big" style="text-align:center">20,50 EUR</div><div style="text-align:center">dont frais de livraison 2,50 EUR</div><div style="text-align:center">Espèces ou terminal</div>'}
+b+='<div class="sep"></div><div style="text-align:center">Adresse effacée après 30 jours</div>';
+e('bn').innerHTML=b;
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p></body></html>
