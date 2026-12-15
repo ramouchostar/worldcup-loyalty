@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choisir mes alertes : catégories de notifications</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette de l'écran de choix des catégories de notifications du restaurateur, avec appareils, heures de silence, exemples de notification et enregistrement.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:12px;max-width:600px}
+.t{font-size:15px;font-weight:500;margin-bottom:2px}
+.f{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:0.5px solid var(--border);font-size:14px}
+.f:first-of-type{border-top:0}
+.f small{display:block;font-size:12px;color:var(--text-secondary);line-height:1.4}
+.sw{width:44px;height:26px;border-radius:13px;background:var(--border-stronger);position:relative;border:0;padding:0;flex:none}
+.sw.on{background:var(--text-primary)}
+.sw i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--surface-2)}
+.sw.on i{left:21px}
+.tag{font-size:12px;padding:3px 10px;border-radius:var(--radius);background:var(--bg-neutral);color:var(--text-secondary);white-space:nowrap}
+.ex{font-size:12px;color:var(--text-secondary);text-decoration:underline;background:none;border:0;padding:0;cursor:pointer}
+.pv{background:#1d2118;color:#f1f2ea;border-radius:12px;padding:9px 12px;margin:6px 0 2px;font-size:13px;line-height:1.4}
+.pv b{font-weight:500;display:block;font-size:13.5px}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin-top:8px;background:var(--bg-success);color:var(--text-success)}
+</style>
+<div class="s">Accueil · Belchicken Kraainem</div>
+<div style="font-size:20px;font-weight:500;margin-bottom:10px">Choisir mes alertes</div>
+
+<div class="card"><div class="t">Mes appareils</div>
+<div class="s" style="margin-bottom:4px">Chaque appareil a ses propres réglages.</div>
+<div class="f"><span>Ce téléphone<small>Alertes activées</small></span><button id="d1" class="sw on" onclick="tg('d1')" aria-label="Ce téléphone"><i></i></button></div>
+<div class="f"><span>Tablette de la cuisine<small>Alertes activées</small></span><button id="d2" class="sw on" onclick="tg('d2')" aria-label="Tablette de la cuisine"><i></i></button></div></div>
+
+<div class="card"><div class="t">Commandes</div>
+<div class="f"><span>Nouvelle commande<small>Dès qu'elle est enregistrée</small></span><span><button class="ex" onclick="ex('x1')">Exemple</button> <button id="n1" class="sw on" onclick="tg('n1')" aria-label="Nouvelle commande"><i></i></button></span></div>
+<div id="x1"></div>
+<div class="f"><span>Planifiée à lancer<small>Au moment de préparer</small></span><span><button class="ex" onclick="ex('x2')">Exemple</button> <button id="n2" class="sw on" onclick="tg('n2')" aria-label="Planifiée à lancer"><i></i></button></span></div>
+<div id="x2"></div>
+<div class="f"><span>Demande d'annulation d'un client<small>À traiter avant le retrait</small></span><span><button class="ex" onclick="ex('x3')">Exemple</button> <button id="n3" class="sw on" onclick="tg('n3')" aria-label="Demande d'annulation"><i></i></button></span></div>
+<div id="x3"></div></div>
+
+<div class="card"><div class="t">Paiement et suivi</div>
+<div class="f"><span>Alertes rouges de Nina<small>Compte suspendu, paiements refusés, remboursement refusé</small></span><span class="tag">Toujours actives</span></div>
+<div class="f"><span>Alertes orange de Nina<small>Retrait oublié, encaissement non confirmé, carte contestée</small></span><span><button class="ex" onclick="ex('x5')">Exemple</button> <button id="n5" class="sw" onclick="tg('n5')" aria-label="Alertes orange"><i></i></button></span></div>
+<div id="x5"></div>
+<div class="f"><span>Le rapport de la semaine est prêt<small>Chaque lundi matin</small></span><button id="n6" class="sw" onclick="tg('n6')" aria-label="Rapport de la semaine"><i></i></button></div></div>
+
+<div class="card"><div class="t">Silence</div>
+<div class="f"><span>Pas de notification quand le restaurant est fermé<small>Seules les alertes rouges passent. Les horaires viennent de « Mes horaires ».</small></span><button id="q" class="sw on" onclick="tg('q')" aria-label="Silence quand fermé"><i></i></button></div></div>
+
+<div style="display:flex;gap:8px;align-items:center;max-width:600px"><button class="pri" onclick="sv()">Enregistrer</button><span id="m" class="s"></span></div>
+<div class="s" style="margin-top:10px">Exemple de maquette : valeurs fictives, rien n'est enregistré ni envoyé. Aucune notification ne contient le nom, l'adresse ou le montant d'un client.</div>
+<script>
+var S={d1:1,d2:1,n1:1,n2:1,n3:1,n5:0,n6:0,q:1};
+var X={x1:['Nouvelle commande N° 0153','Livraison · 4 articles. À préparer maintenant.'],x2:['À lancer : N° 0152','Retrait à 19:30. Lance la préparation vers 18:50.'],x3:['Demande d\'annulation N° 0152','Le client demande à annuler. Réponds avant 19:30.'],x5:['Commande payée jamais retirée','N° 0148 est prête depuis 2 h 10. Ouvre la fiche.']};
+function e(i){return document.getElementById(i)}
+function tg(k){S[k]=S[k]?0:1;e(k).className='sw'+(S[k]?' on':'');e('m').textContent='';
+if(k=='d1'||k=='d2'){var l=e(k).parentNode.querySelector('small');l.textContent=S[k]?'Alertes activées':'Alertes coupées sur cet appareil'}}
+function ex(id){var x=e(id);x.innerHTML=x.innerHTML?'':'<div class="pv"><b>'+X[id][0]+'</b>'+X[id][1]+'</div>'}
+function sv(){
+if(!S.d1&&!S.d2){e('m').style.color='var(--text-danger)';e('m').textContent='Garde au moins un appareil allumé, sinon tu ne reçois plus aucune alerte rouge.';return}
+e('m').style.color='var(--text-secondary)';e('m').textContent='Réglages enregistrés.'}
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>
