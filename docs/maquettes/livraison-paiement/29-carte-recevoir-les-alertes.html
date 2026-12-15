@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte « Recevoir les alertes »</title>
+<link rel="stylesheet" href="_base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+</head>
+<body>
+<h2 class="sr-only">Maquette de la carte « Recevoir les alertes » sur l'accueil de la console, avec ses états : proposée, demande en cours, activée avec test, refusée par le navigateur, iPhone à installer, reportée.</h2>
+<style>
+.s{font-size:12px;color:var(--text-secondary);line-height:1.5}
+.tb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+.tb button{padding:6px 11px;font-size:13px}
+.tb button.on{border-color:var(--text-primary);font-weight:500}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;max-width:560px}
+.hd{display:flex;gap:12px;align-items:flex-start}
+.ic{width:36px;height:36px;border-radius:50%;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.ic.ok{background:var(--bg-success);color:var(--text-success)}
+.ic.wa{background:var(--bg-warning);color:var(--text-warning)}
+.t{font-size:15px;font-weight:500}
+.p{font-size:13px;color:var(--text-secondary);line-height:1.5;margin:2px 0 0}
+.li{margin:10px 0 4px;padding:0;list-style:none;font-size:13px}
+.li li{display:flex;gap:8px;padding:3px 0}
+.pri{background:var(--text-primary);color:var(--surface-2);border-color:var(--text-primary)}
+.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.nt{border-radius:var(--radius);padding:9px 11px;font-size:13px;line-height:1.5;margin-top:10px;background:var(--bg-neutral)}
+.nt.ok{background:var(--bg-success);color:var(--text-success)}
+.dlg{margin-top:10px;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:10px 12px;background:var(--surface-1);font-size:13px}
+.st{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:3px 0}
+.n{width:20px;height:20px;border-radius:50%;background:var(--bg-neutral);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}
+</style>
+<div class="tb" id="tb"><span class="s">État :</span><button class="on" onclick="v(0)">Proposée</button><button onclick="v(1)">Demande en cours</button><button onclick="v(2)">Activée</button><button onclick="v(3)">Refusée</button><button onclick="v(4)">iPhone à installer</button><button onclick="v(5)">Reportée</button></div>
+<div class="s" style="margin-bottom:6px">Accueil de la console · Belchicken Kraainem</div>
+<div id="c" class="card"></div>
+<div class="s" style="margin-top:10px">Exemple de maquette : valeurs fictives, aucune vraie autorisation n'est demandée. La carte disparaît de l'accueil une fois les alertes activées sur cet appareil.</div>
+<script>
+var cur=0;
+function e(i){return document.getElementById(i)}
+function v(n){cur=n;var b=e('tb').querySelectorAll('button');for(var i=0;i<b.length;i++)b[i].className=i==n?'on':'';draw()}
+function test(){e('tst').textContent='Notification de test envoyée : regarde ton écran.'}
+function draw(){
+var h='';
+var list='<ul class="li"><li><i class="ti ti-check" aria-hidden="true"></i><span>Une nouvelle commande arrive</span></li><li><i class="ti ti-check" aria-hidden="true"></i><span>Une commande planifiée est à lancer</span></li><li><i class="ti ti-check" aria-hidden="true"></i><span>Un problème de paiement demande ton attention</span></li></ul>';
+if(cur==0){
+h='<div class="hd"><div class="ic"><i class="ti ti-bell" aria-hidden="true"></i></div><div><div class="t">Recevoir les alertes</div><div class="p">Sois prévenu même quand la console est fermée, sur ce téléphone :</div></div></div>'+list+'<div class="s">Aucun nom, adresse ou montant de client n\'apparaît sur l\'écran verrouillé.</div><div class="ac"><button class="pri" onclick="v(1)">Activer les alertes</button><button onclick="v(5)">Plus tard</button></div>';
+} else if(cur==1){
+h='<div class="hd"><div class="ic"><i class="ti ti-bell" aria-hidden="true"></i></div><div><div class="t">Autorise les alertes</div><div class="p">Ton téléphone va te demander l\'autorisation. Choisis « Autoriser ».</div></div></div>'
++'<div class="dlg"><b style="font-weight:500">boosteats.be</b> souhaite t\'envoyer des notifications.<div class="ac"><button class="pri" onclick="v(2)">Autoriser</button><button onclick="v(3)">Ne pas autoriser</button></div></div><div class="s" style="margin-top:8px">Cette fenêtre est celle de ton téléphone, pas la nôtre.</div>';
+} else if(cur==2){
+h='<div class="hd"><div class="ic ok"><i class="ti ti-check" aria-hidden="true"></i></div><div><div class="t">Alertes activées sur ce téléphone</div><div class="p">Tu recevras les nouvelles commandes, les planifiées à lancer, les demandes d\'annulation et les alertes rouges de Nina.</div></div></div>'
++'<div class="ac"><button class="pri" onclick="test()">Envoyer une notification de test</button><button>Choisir les catégories</button></div><div class="nt ok" id="tst">Ce téléphone est prêt. Tu peux fermer la console.</div>';
+} else if(cur==3){
+h='<div class="hd"><div class="ic wa"><i class="ti ti-bell-off" aria-hidden="true"></i></div><div><div class="t">Les alertes sont bloquées</div><div class="p">Ton téléphone a refusé les notifications pour boosteats.be. Tu peux les autoriser toi-même :</div></div></div>'
++'<div style="margin-top:8px"><div class="st"><span class="n">1</span><span>Ouvre les réglages du navigateur ou de l\'application.</span></div><div class="st"><span class="n">2</span><span>Cherche « Notifications » puis boosteats.be.</span></div><div class="st"><span class="n">3</span><span>Choisis « Autoriser », puis reviens ici.</span></div></div>'
++'<div class="ac"><button class="pri" onclick="v(1)">J\'ai changé le réglage</button><button onclick="v(5)">Plus tard</button></div><div class="s" style="margin-top:6px">En attendant, tu vois tout dans la console et par e-mail.</div>';
+} else if(cur==4){
+h='<div class="hd"><div class="ic"><i class="ti ti-device-mobile" aria-hidden="true"></i></div><div><div class="t">Ajoute la console à ton écran d\'accueil</div><div class="p">Sur iPhone, les alertes ne marchent qu\'une fois la console ajoutée à l\'écran d\'accueil :</div></div></div>'
++'<div style="margin-top:8px"><div class="st"><span class="n">1</span><span>Touche le bouton de partage de ton navigateur.</span></div><div class="st"><span class="n">2</span><span>Touche « Sur l\'écran d\'accueil ».</span></div><div class="st"><span class="n">3</span><span>Ouvre la console depuis cette nouvelle icône, puis reviens à cette carte.</span></div></div>'
++'<div class="ac"><button class="pri" onclick="v(1)">C\'est fait</button><button onclick="v(5)">Plus tard</button></div>';
+} else {
+h='<div class="hd"><div class="ic"><i class="ti ti-bell" aria-hidden="true"></i></div><div><div class="t">Recevoir les alertes</div><div class="p">Compris, on te le reproposera dans 7 jours. En attendant, garde la console ouverte pour entendre les commandes.</div></div></div><div class="ac"><button class="pri" onclick="v(1)">Activer maintenant</button></div>';
+}
+e('c').innerHTML=h;
+}
+draw();
+</script>
+<p class="maquette-note">Maquette ADR 0113, valeurs fictives, rien n'est enregistré ni envoyé. <a href="README.md">Index</a></p>
+</body>
+</html>
