@@ -67,3 +67,11 @@ test("les articles ne sont pas indexés : noindex, absents du plan du site, pas 
   assert.equal(SEO_PAGES.some((p) => p.path.startsWith("/commander")), false);
   assert.equal(PRIVATE_PREFIXES.some((p) => "/commander/r/articles".startsWith(p)), false);
 });
+
+test("l'espace de commande et ses articles portent les couleurs du restaurant, jamais l'olive de Boosteats en dur", () => {
+  const dir = join(process.cwd(), "components", "commander");
+  const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : /\.tsx?$/.test(e.name) ? [join(d, e.name)] : []));
+  for (const file of walk(dir)) assert.equal(/boost-olive/.test(readFileSync(file, "utf8")), false, `${file} : utiliser les variables --co-* (lib/site-orders/theme.ts)`);
+  const layout = readFileSync(join(process.cwd(), "app", "commander", "[restaurantId]", "articles", "layout.tsx"), "utf8");
+  assert.ok(layout.includes("commanderStyle("), "les pages d'articles doivent poser le style du restaurant");
+});

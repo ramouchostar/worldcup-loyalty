@@ -102,7 +102,7 @@ export function ReportButton({ restaurantId, slug }: { restaurantId: string; slu
       {state === "done" ? (
         <p role="status" className="min-h-[44px] py-3 text-[15px] text-ink-muted">Merci, ton signalement est envoyé à Boosteats.</p>
       ) : (
-        <button type="button" onClick={() => void report()} disabled={state === "sending"} className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-boost-olive-dark underline hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+        <button type="button" onClick={() => void report()} disabled={state === "sending"} className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-[color:var(--co-accent-text,#4F5C2D)] underline hover:text-ink disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
           Signaler cet article
         </button>
       )}
